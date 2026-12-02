@@ -1,71 +1,84 @@
-import type { IconType } from 'react-icons';
-import { FiGift, FiHome, FiTag } from 'react-icons/fi';
-import { Link, NavLink, Outlet } from 'react-router';
-import { Toaster } from '@/components/ui/sonner';
-import { cn } from '@/lib/utils';
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: IconType;
-  end?: boolean;
-}
-
-const navItems: NavItem[] = [
-  { to: '/', label: 'Inicio', icon: FiHome, end: true },
-  { to: '/rifas', label: 'Rifas', icon: FiTag },
-];
+import { FiLogOut } from 'react-icons/fi';
+import { Link, Outlet, useNavigate } from 'react-router';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { useAuthStore } from '@/features/auth/auth.store';
+import { BottomNav } from './bottom-nav';
+import { BrandMark } from './brand-mark';
 
 export function AppLayout() {
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    toast.success('Sesión cerrada');
+    navigate('/login', { replace: true });
+  };
+
   return (
-    <div className="flex min-h-svh flex-col">
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4">
-          <Link to="/" className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <FiGift className="size-4" />
-            </span>
-            <span className="flex flex-col leading-none">
-              <span className="text-sm font-semibold">Raffle Tracking</span>
-              <span className="mt-1 text-[11px] text-muted-foreground">Rifas bajo control</span>
-            </span>
+    <div className="min-h-svh">
+      <header className="sticky top-0 z-40 border-b border-brand-cream/10 bg-brand-wine text-brand-offwhite shadow-[0_10px_30px_-24px_rgba(74,21,33,0.9)]">
+        <div className="mx-auto flex h-16 w-full max-w-md items-center justify-between gap-3 px-4">
+          <Link to="/" aria-label="Ir al inicio">
+            <BrandMark />
           </Link>
 
-          <nav className="flex items-center gap-1">
-            {navItems.map(({ to, label, icon: Icon, end }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                  )
-                }
-              >
-                <Icon className="size-4" />
-                <span className="hidden sm:inline">{label}</span>
-              </NavLink>
-            ))}
-          </nav>
+          <div className="flex items-center gap-2">
+            <span className="hidden text-right text-[10px] leading-tight text-brand-cream/60 sm:block">
+              <span className="block font-semibold text-brand-cream/90">
+                {user?.displayName ?? 'Administrador'}
+              </span>
+              <span>Vendedor registrado</span>
+            </span>
+
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Cerrar sesión"
+                  className="size-11 text-brand-cream hover:bg-brand-cream/10 hover:text-brand-offwhite"
+                >
+                  <FiLogOut />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>¿Cerrar sesión?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Volverás a la pantalla de acceso y tendrás que ingresar de nuevo.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="h-11">Cancelar</AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" className="h-11" onClick={handleLogout}>
+                    Cerrar sesión
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 md:py-10">
+      <main id="main-content" className="mx-auto w-full max-w-md px-4 pt-5 pb-32">
         <Outlet />
       </main>
 
-      <footer className="border-t">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>Raffle Tracking · Monorepo con Turborepo</span>
-          <span>React + NestJS + Prisma + Neon</span>
-        </div>
-      </footer>
-
-      <Toaster position="top-right" richColors closeButton />
+      <BottomNav />
     </div>
   );
 }

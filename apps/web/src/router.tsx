@@ -1,8 +1,31 @@
 import { Suspense, lazy, type ReactNode } from 'react';
 import { createBrowserRouter } from 'react-router';
+import { ProtectedRoute } from '@/components/auth/protected-route';
 import { AppLayout } from '@/components/layout/app-layout';
-import { HomePage } from '@/pages/home-page';
 
+const LoginPage = lazy(() =>
+  import('@/pages/login-page').then((module) => ({ default: module.LoginPage })),
+);
+const PublicRegistrationPage = lazy(() =>
+  import('@/pages/public-registration-page').then((module) => ({
+    default: module.PublicRegistrationPage,
+  })),
+);
+const SoldTicketsPage = lazy(() =>
+  import('@/pages/sold-tickets-page').then((module) => ({
+    default: module.SoldTicketsPage,
+  })),
+);
+const VerificationPage = lazy(() =>
+  import('@/pages/verification-page').then((module) => ({
+    default: module.VerificationPage,
+  })),
+);
+const TicketGenerationPage = lazy(() =>
+  import('@/pages/ticket-generation-page').then((module) => ({
+    default: module.TicketGenerationPage,
+  })),
+);
 const RafflesPage = lazy(() =>
   import('@/pages/raffles-page').then((module) => ({ default: module.RafflesPage })),
 );
@@ -24,12 +47,30 @@ function withSuspense(node: ReactNode) {
 
 export const router = createBrowserRouter([
   {
+    path: '/login',
+    element: withSuspense(<LoginPage />),
+  },
+  {
+    path: '/registro',
+    element: withSuspense(<PublicRegistrationPage />),
+  },
+  {
     path: '/',
-    element: <AppLayout />,
+    element: (
+      <ProtectedRoute>
+        <AppLayout />
+      </ProtectedRoute>
+    ),
     children: [
-      { index: true, element: <HomePage /> },
+      { index: true, element: withSuspense(<SoldTicketsPage />) },
+      { path: 'verificacion', element: withSuspense(<VerificationPage />) },
+      { path: 'tickets', element: withSuspense(<TicketGenerationPage />) },
       { path: 'rifas', element: withSuspense(<RafflesPage />) },
       { path: '*', element: withSuspense(<NotFoundPage />) },
     ],
+  },
+  {
+    path: '*',
+    element: withSuspense(<NotFoundPage />),
   },
 ]);

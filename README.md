@@ -12,17 +12,17 @@ El sistema centraliza el registro de pagos de tickets de una rifa y su operació
 - **Verificación de pago:** validación del estado de un pago o ticket.
 - **Autenticación:** inicio de sesión con usuario y contraseña.
 
-> **Estado actual:** el repositorio solo implementa el CRUD de rifas (`Raffle`) y el health check. Aún no existen autenticación, vendedores, tickets, pagos, generación de comprobantes ni verificación. El alcance anterior describe el objetivo del proyecto.
+> **Estado actual:** el frontend ya incluye el flujo mobile-first con login demo (`admin / admin`), lista de tickets vendidos, verificación de pagos, generación de ticket con vista previa, registro público por QR y la vista existente de rifas. Los tickets y solicitudes se guardan en `localStorage` como datos de demostración. El backend por ahora solo expone el CRUD de `Raffle` y el health check; todavía no hay autenticación real ni persistencia de tickets.
 
 ## Stack
 
-| Capa          | Tecnologías                                                                                                                  |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Monorepo      | [Turborepo](https://turbo.build/) + pnpm workspaces                                                                          |
-| Frontend      | React 19, Vite 8, TypeScript 6, Tailwind CSS 4, shadcn/ui, React Router 8, Zustand, React Hook Form, Zod, axios, react-icons |
-| Backend       | NestJS 12 (ESM), validación con esquemas Zod, Prisma 7                                                                       |
-| Base de datos | PostgreSQL en [Neon](https://neon.tech/)                                                                                     |
-| Compartido    | `packages/shared` con tipos y esquemas Zod, compilado con tsup                                                               |
+| Capa          | Tecnologías                                                                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo      | [Turborepo](https://turbo.build/) + pnpm workspaces                                                                                                   |
+| Frontend      | React 19, Vite 8, TypeScript 6, Tailwind CSS 4, shadcn/ui, React Router 8, Zustand, React Hook Form, Zod, axios, react-icons, qrcode.react, jsbarcode |
+| Backend       | NestJS 12 (ESM), validación con esquemas Zod, Prisma 7                                                                                                |
+| Base de datos | PostgreSQL en [Neon](https://neon.tech/)                                                                                                              |
+| Compartido    | `packages/shared` con tipos y esquemas Zod, compilado con tsup                                                                                        |
 
 ## Estructura
 
@@ -37,6 +37,21 @@ raffle-tracking/
 ├─ pnpm-workspace.yaml
 └─ package.json
 ```
+
+## Rutas del frontend
+
+| Ruta            | Acceso    | Descripción                                                  |
+| --------------- | --------- | ------------------------------------------------------------ |
+| `/login`        | Pública   | Inicio de sesión demo (`admin` / `admin`).                   |
+| `/registro`     | Pública   | Formulario del comprador al escanear el QR.                  |
+| `/`             | Protegida | Lista de tickets vendidos y resumen de pagos.                |
+| `/verificacion` | Protegida | Búsqueda y cambio de estado de pagos.                        |
+| `/tickets`      | Protegida | Solicitudes del QR y generación de tickets con vista previa. |
+| `/rifas`        | Protegida | CRUD de rifas conectado a la API.                            |
+
+El botón central de la barra inferior abre el QR que lleva a `/registro`. El formulario público pide nombre, cédula y teléfono; el vendedor, monto, modalidad y cantidad vienen precargados desde el QR.
+
+> **Demo local:** los tickets, solicitudes y la sesión viven en `localStorage` (`medcom-auth` y `medcom-tickets`). El flujo del QR sirve para demostrar la experiencia, pero un registro hecho en otro dispositivo no llegará al administrador hasta conectar la API.
 
 ## Requisitos
 

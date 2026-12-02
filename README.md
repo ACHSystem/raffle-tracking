@@ -1,6 +1,18 @@
 # Raffle Tracking
 
-Monorepo full-stack para gestionar rifas: crea rifas, define el precio de la boleta, la fecha del sorteo y su estado. El frontend y el backend comparten tipos y esquemas de validación.
+Monorepo full-stack para gestionar rifas y registrar los pagos/ventas de sus tickets. El frontend está pensado como web **mobile-first**, los montos de referencia se manejan en **USD** y **BS (bolívares)**, y el frontend y el backend comparten tipos y esquemas de validación.
+
+## Alcance funcional
+
+El sistema centraliza el registro de pagos de tickets de una rifa y su operación desde el navegador, principalmente en móvil. Está compuesto por los siguientes módulos:
+
+- **Registro de pago:** nombre del comprador, vendedor, datos de pago y modalidad, teléfono y cédula del vendedor, cantidad de tickets y número(s) de ticket.
+- **Listado de registros:** consulta de los pagos y tickets registrados.
+- **Generación de ticket:** emisión del comprobante con una plantilla que se definirá más adelante.
+- **Verificación de pago:** validación del estado de un pago o ticket.
+- **Autenticación:** inicio de sesión con usuario y contraseña.
+
+> **Estado actual:** el repositorio solo implementa el CRUD de rifas (`Raffle`) y el health check. Aún no existen autenticación, vendedores, tickets, pagos, generación de comprobantes ni verificación. El alcance anterior describe el objetivo del proyecto.
 
 ## Stack
 
@@ -110,7 +122,7 @@ raffle-tracking/
 | `pnpm db:seed`     | Carga las rifas de ejemplo.                 |
 | `pnpm db:studio`   | Abre Prisma Studio.                         |
 
-## Endpoints
+## Endpoints actuales
 
 | Método   | Ruta               | Descripción                                  |
 | -------- | ------------------ | -------------------------------------------- |
@@ -137,7 +149,7 @@ curl -X POST http://localhost:3000/api/raffles \
 
 La validación de entrada se hace con los mismos esquemas Zod de `packages/shared` mediante `StandardSchemaValidationPipe` de NestJS.
 
-## Modelo de datos
+## Modelo de datos actual
 
 ```prisma
 enum RaffleStatus {
@@ -157,6 +169,8 @@ model Raffle {
   updatedAt   DateTime
 }
 ```
+
+El modelo actual guarda un único `ticketPrice` entero, sin campo de moneda. El alcance del proyecto requiere operar con **USD** y **BS**; al implementar pagos y tickets habrá que definir cómo se representa la moneda de cada monto.
 
 ## Notas de configuración
 

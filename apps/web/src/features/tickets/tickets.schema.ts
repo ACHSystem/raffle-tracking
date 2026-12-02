@@ -1,5 +1,16 @@
 import { z } from 'zod';
+import { isValidCedula, isValidPhone } from './person-format';
 import { CURRENCIES, PAYMENT_METHODS } from './tickets.types';
+
+const cedulaSchema = z
+  .string()
+  .trim()
+  .refine(isValidCedula, 'Ingresa una cédula válida (7 u 8 dígitos)');
+
+const phoneSchema = z
+  .string()
+  .trim()
+  .refine(isValidPhone, 'Ingresa un teléfono válido (7 dígitos)');
 
 export function parseTicketNumbers(value: string): string[] {
   return value
@@ -11,11 +22,11 @@ export function parseTicketNumbers(value: string): string[] {
 export const ticketFormSchema = z
   .object({
     buyerName: z.string().trim().min(3, 'Ingresa el nombre completo del comprador'),
-    buyerId: z.string().trim().min(6, 'Ingresa la cédula del comprador'),
-    buyerPhone: z.string().trim().min(7, 'Ingresa un teléfono válido'),
+    buyerId: cedulaSchema,
+    buyerPhone: phoneSchema,
     sellerName: z.string().trim().min(3, 'Ingresa el nombre del vendedor'),
-    sellerId: z.string().trim().min(6, 'Ingresa la cédula del vendedor'),
-    sellerPhone: z.string().trim().min(7, 'Ingresa un teléfono válido'),
+    sellerId: cedulaSchema,
+    sellerPhone: phoneSchema,
     quantity: z
       .number()
       .int('La cantidad debe ser un número entero')
@@ -50,8 +61,8 @@ export type TicketFormValues = z.input<typeof ticketFormSchema>;
 
 export const registrationFormSchema = z.object({
   name: z.string().trim().min(3, 'Ingresa tu nombre completo'),
-  id: z.string().trim().min(6, 'Ingresa tu cédula'),
-  phone: z.string().trim().min(7, 'Ingresa un teléfono válido'),
+  id: cedulaSchema,
+  phone: phoneSchema,
 });
 
 export type RegistrationFormValues = z.infer<typeof registrationFormSchema>;

@@ -96,14 +96,20 @@ export function SoldTicketsPage() {
 
   const filteredTickets = useMemo(() => {
     const query = search.trim().toLowerCase();
+    const queryDigits = query.replace(/\D/g, '');
 
     return tickets.filter((ticket) => {
+      const matchesDigits =
+        queryDigits.length > 0 &&
+        (ticket.buyer.id.replace(/\D/g, '').includes(queryDigits) ||
+          ticket.buyer.phone.replace(/\D/g, '').includes(queryDigits));
+
       const matchesQuery =
         !query ||
         ticket.ticketNumbers.some((number) => number.toLowerCase().includes(query)) ||
         ticket.buyer.name.toLowerCase().includes(query) ||
-        ticket.buyer.id.toLowerCase().includes(query) ||
-        ticket.seller.name.toLowerCase().includes(query);
+        ticket.seller.name.toLowerCase().includes(query) ||
+        matchesDigits;
 
       const matchesStatus = statusFilter === 'ALL' || ticket.status === statusFilter;
 

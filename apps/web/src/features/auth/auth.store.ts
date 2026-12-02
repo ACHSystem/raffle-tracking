@@ -14,7 +14,7 @@ export const demoUser: AuthUser = {
   seller: {
     name: 'María Rodríguez',
     id: 'V-18.456.789',
-    phone: '0414-555-0199',
+    phone: '0414 (555) 0199',
   },
 };
 

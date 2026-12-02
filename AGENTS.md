@@ -56,6 +56,7 @@ Antes de correr la API o la base: copia `apps/api/.env.example` a `apps/api/.env
 
 - UI y mensajes en español. Las pantallas nuevas usan fechas `es-VE`; la vista legacy de rifas conserva sus formateadores `es-CO`.
 - Las pantallas nuevas usan USD y BS con `formatMoney(value, 'USD' | 'BS')` de `src/lib/format.ts`. La vista legacy de rifas todavía usa `formatCurrency` (COP); no asumas que todo el frontend ya migró de moneda.
+- Cédula y teléfono se editan con `CedulaField` / `PhoneField` (`src/features/tickets/person-fields.tsx`) y se guardan como `V-12.345.678` y `0414 (555) 0199`. La lógica de parseo/formato y validación vive en `person-format.ts`; no dupliques máscaras en los formularios.
 - Archivos en kebab-case y exports nombrados. Componentes shadcn en `apps/web/src/components/ui`; agrega más con `pnpm dlx shadcn@latest add <componente>` desde `apps/web`.
 - Flujo de datos web: `features/<dominio>/*.api.ts` → store Zustand → página/componente. Cliente axios único en `src/lib/api.ts` (base `/api`, proxy de Vite al puerto 3000).
 - Estilos con Tailwind y tokens de `index.css`; Tailwind 4 no usa archivo de configuración.

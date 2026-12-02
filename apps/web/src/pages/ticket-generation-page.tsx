@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { demoUser, useAuthStore } from '@/features/auth/auth.store';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { CedulaField, PhoneField } from '@/features/tickets/person-fields';
 import { TicketPreview } from '@/features/tickets/ticket-preview';
 import { paymentMethodLabels } from '@/features/tickets/ticket-status';
 import {
@@ -238,28 +239,40 @@ export function TicketGenerationPage() {
                 <FieldError errors={[errors.buyerName]} />
               </Field>
 
-              <Field>
+              <Field className="col-span-2">
                 <FieldLabel htmlFor="buyer-id">Cédula</FieldLabel>
-                <Input
-                  id="buyer-id"
-                  className="h-11"
-                  placeholder="V-00.000.000"
-                  aria-invalid={Boolean(errors.buyerId)}
-                  {...register('buyerId')}
+                <Controller
+                  control={control}
+                  name="buyerId"
+                  render={({ field, fieldState }) => (
+                    <CedulaField
+                      id="buyer-id"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={fieldState.invalid}
+                    />
+                  )}
                 />
                 <FieldError errors={[errors.buyerId]} />
               </Field>
 
-              <Field>
+              <Field className="col-span-2">
                 <FieldLabel htmlFor="buyer-phone">Teléfono</FieldLabel>
-                <Input
-                  id="buyer-phone"
-                  type="tel"
-                  inputMode="tel"
-                  className="h-11"
-                  placeholder="0414-0000000"
-                  aria-invalid={Boolean(errors.buyerPhone)}
-                  {...register('buyerPhone')}
+                <Controller
+                  control={control}
+                  name="buyerPhone"
+                  render={({ field, fieldState }) => (
+                    <PhoneField
+                      id="buyer-phone"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={fieldState.invalid}
+                    />
+                  )}
                 />
                 <FieldError errors={[errors.buyerPhone]} />
               </Field>
@@ -279,26 +292,40 @@ export function TicketGenerationPage() {
                 <FieldError errors={[errors.sellerName]} />
               </Field>
 
-              <Field>
+              <Field className="col-span-2">
                 <FieldLabel htmlFor="seller-id">Cédula vendedor</FieldLabel>
-                <Input
-                  id="seller-id"
-                  className="h-11"
-                  aria-invalid={Boolean(errors.sellerId)}
-                  {...register('sellerId')}
+                <Controller
+                  control={control}
+                  name="sellerId"
+                  render={({ field, fieldState }) => (
+                    <CedulaField
+                      id="seller-id"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={fieldState.invalid}
+                    />
+                  )}
                 />
                 <FieldError errors={[errors.sellerId]} />
               </Field>
 
-              <Field>
+              <Field className="col-span-2">
                 <FieldLabel htmlFor="seller-phone">Teléfono vendedor</FieldLabel>
-                <Input
-                  id="seller-phone"
-                  type="tel"
-                  inputMode="tel"
-                  className="h-11"
-                  aria-invalid={Boolean(errors.sellerPhone)}
-                  {...register('sellerPhone')}
+                <Controller
+                  control={control}
+                  name="sellerPhone"
+                  render={({ field, fieldState }) => (
+                    <PhoneField
+                      id="seller-phone"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      invalid={fieldState.invalid}
+                    />
+                  )}
                 />
                 <FieldError errors={[errors.sellerPhone]} />
               </Field>

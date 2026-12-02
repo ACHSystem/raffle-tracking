@@ -32,13 +32,21 @@ export function VerificationPage() {
       return tickets.filter((ticket) => ticket.status === 'PENDING');
     }
 
-    return tickets.filter(
-      (ticket) =>
+    const queryDigits = normalizedQuery.replace(/\D/g, '');
+
+    return tickets.filter((ticket) => {
+      const matchesDigits =
+        queryDigits.length > 0 &&
+        (ticket.buyer.id.replace(/\D/g, '').includes(queryDigits) ||
+          ticket.buyer.phone.replace(/\D/g, '').includes(queryDigits));
+
+      return (
         ticket.ticketNumbers.some((number) => number.toLowerCase().includes(normalizedQuery)) ||
         ticket.buyer.name.toLowerCase().includes(normalizedQuery) ||
-        ticket.buyer.id.toLowerCase().includes(normalizedQuery) ||
-        ticket.seller.name.toLowerCase().includes(normalizedQuery),
-    );
+        ticket.seller.name.toLowerCase().includes(normalizedQuery) ||
+        matchesDigits
+      );
+    });
   }, [normalizedQuery, tickets]);
 
   const handleStatus = (id: string, status: PaymentStatus) => {

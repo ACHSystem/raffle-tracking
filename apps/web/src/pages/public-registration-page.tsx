@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { FiCheckCircle, FiCreditCard, FiSmartphone, FiUser } from 'react-icons/fi';
+import { Controller, useForm } from 'react-hook-form';
+import { FiCheckCircle, FiUser } from 'react-icons/fi';
 import { useSearchParams } from 'react-router';
 import { BrandMark } from '@/components/layout/brand-mark';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input';
 import { demoUser, useAuthStore } from '@/features/auth/auth.store';
 import { formatMoney } from '@/lib/format';
+import { CedulaField, PhoneField } from '@/features/tickets/person-fields';
 import { readSaleContext } from '@/features/tickets/registration-url';
 import { paymentMethodLabels } from '@/features/tickets/ticket-status';
 import {
@@ -31,6 +32,7 @@ export function PublicRegistrationPage() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -198,41 +200,39 @@ export function PublicRegistrationPage() {
 
                 <Field>
                   <FieldLabel htmlFor="registration-id">Cédula</FieldLabel>
-                  <div className="relative">
-                    <FiCreditCard
-                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                      aria-hidden
-                    />
-                    <Input
-                      id="registration-id"
-                      inputMode="numeric"
-                      className="h-11 pl-10"
-                      placeholder="V-00.000.000"
-                      aria-invalid={Boolean(errors.id)}
-                      {...register('id')}
-                    />
-                  </div>
+                  <Controller
+                    control={control}
+                    name="id"
+                    render={({ field, fieldState }) => (
+                      <CedulaField
+                        id="registration-id"
+                        name={field.name}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        invalid={fieldState.invalid}
+                      />
+                    )}
+                  />
                   <FieldError errors={[errors.id]} />
                 </Field>
 
                 <Field>
                   <FieldLabel htmlFor="registration-phone">Teléfono</FieldLabel>
-                  <div className="relative">
-                    <FiSmartphone
-                      className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                      aria-hidden
-                    />
-                    <Input
-                      id="registration-phone"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      className="h-11 pl-10"
-                      placeholder="0414-0000000"
-                      aria-invalid={Boolean(errors.phone)}
-                      {...register('phone')}
-                    />
-                  </div>
+                  <Controller
+                    control={control}
+                    name="phone"
+                    render={({ field, fieldState }) => (
+                      <PhoneField
+                        id="registration-phone"
+                        name={field.name}
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        invalid={fieldState.invalid}
+                      />
+                    )}
+                  />
                   <FieldError errors={[errors.phone]} />
                 </Field>
 

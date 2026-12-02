@@ -1,0 +1,26 @@
+{
+  "name": "raffle-tracking",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "check-types": "turbo run check-types",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @raffle-tracking/api db:generate",
+    "db:migrate": "pnpm --filter @raffle-tracking/api db:migrate",
+    "db:deploy": "pnpm --filter @raffle-tracking/api db:deploy",
+    "db:seed": "pnpm --filter @raffle-tracking/api db:seed",
+    "db:studio": "pnpm --filter @raffle-tracking/api db:studio"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.13"
+  }
+}

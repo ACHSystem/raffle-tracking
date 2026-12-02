@@ -1,0 +1,30 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RaffleStatus {
+  DRAFT
+  ACTIVE
+  FINISHED
+}
+
+model Raffle {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  ticketPrice Int
+  drawDate    DateTime
+  status      RaffleStatus @default(DRAFT)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([status])
+  @@index([drawDate])
+}

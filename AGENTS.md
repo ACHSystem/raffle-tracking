@@ -45,6 +45,11 @@ Antes de correr la API o la base: copia `apps/api/.env.example` a `apps/api/.env
 - `apps/api`: NestJS ESM con prefijo global `/api`, validación Zod y Prisma 7 sobre PostgreSQL (Neon). Módulos `auth`, `profile`, `raffles` y `health`.
 - `packages/shared`: única fuente de contratos del dominio: esquemas Zod + tipos.
 
+## Despliegue
+
+- Frontend: Vercel con Root Directory `apps/web`, build `pnpm --filter "@raffle-tracking/web..." build` (compila `shared` antes) y `apps/web/vercel.json` para el fallback SPA. `VITE_API_URL` apunta a la API con prefijo `/api`.
+- API: `apps/api/Dockerfile` para Dokploy con **contexto de build en la raíz del repo**; las migraciones se corren fuera del contenedor (`pnpm db:deploy`). Detalle en `README.md`.
+
 ## Reglas que suelen romperse
 
 - Cambiar `packages/shared` exige rebuild (`pnpm --filter @raffle-tracking/shared build`) salvo que `pnpm dev` esté corriendo su watcher. Web y API importan `dist`, no `src`.

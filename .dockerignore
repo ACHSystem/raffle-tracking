@@ -1,0 +1,27 @@
+# Dependencias y artefactos de build (se regeneran dentro de la imagen)
+node_modules
+**/node_modules
+**/dist
+**/dist-*
+**/.turbo
+**/*.tsbuildinfo
+
+# Cliente de Prisma generado (se regenera con "prisma generate")
+apps/api/src/generated
+
+# Variables de entorno y secretos (se inyectan desde Dokploy)
+.env
+**/.env
+**/.env.*
+!**/.env.example
+
+# Control de versiones y editores
+.git
+.gitignore
+.vscode
+.idea
+
+# Ruido
+**/*.log
+.DS_Store
+Thumbs.db

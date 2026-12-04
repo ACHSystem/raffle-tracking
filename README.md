@@ -219,3 +219,30 @@ El modelo actual guarda un único `ticketPrice` entero, sin campo de moneda. El 
 - **`DATABASE_URL no está definida`**: copia `apps/api/.env.example` a `apps/api/.env`.
 - **Cambios en `schema.prisma`**: ejecuta `pnpm db:migrate`; si la CLI pide nombre, usa `pnpm --filter @raffle-tracking/api exec prisma migrate dev --name mi_cambio`.
 - **Build scripts bloqueados por pnpm**: `pnpm-workspace.yaml` ya aprueba `prisma`, `@prisma/engines`, `esbuild` y `@tailwindcss/oxide`.
+
+## Despliegue
+
+El frontend vive en Vercel y la API en un VPS con Dokploy. Son deploys independientes del mismo repo.
+
+### Frontend (Vercel)
+
+| Ajuste                     | Valor                                                          |
+| -------------------------- | -------------------------------------------------------------- |
+| Framework Preset           | Vite                                                           |
+| Root Directory             | `apps/web`                                                     |
+| Include files outside Root | Activado (necesita `packages/shared` y el lockfile de la raíz) |
+| Build Command              | `cd ../.. && pnpm --filter "@raffle-tracking/web..." build`    |
+| Output Directory           | `dist`                                                         |
+| Node.js Version            | 22.x                                                           |
+
+- Variable de entorno (`Production` y `Preview`): `VITE_API_URL=https://api.tudominio.com/api` (con `/api`, sin barra final). Es **build-time**: hay que redeployar al cambiarla.
+- `apps/web/vercel.json` reescribe todas las rutas a `index.html` (React Router). Sin eso, `/registro` o `/perfil` dan 404 al entrar directo.
+- El dominio de Vercel debe estar en `CORS_ORIGIN` de la API; el backend hace coincidencia exacta y no admite wildcards.
+
+### API (Dokploy)
+
+- `apps/api/Dockerfile` multi-stage. El **contexto de build es la raíz del repo** (`docker build -f apps/api/Dockerfile .`), no `apps/api`.
+- En Dokploy: Build Type `Dockerfile`, Build Context Path `/`, Dockerfile Path `apps/api/Dockerfile`, puerto `3000`, healthcheck `GET /api/health`, dominio con HTTPS.
+- Variables: `DATABASE_URL`, `DIRECT_URL` (opcional, si `DATABASE_URL` es la cadena pooled), `JWT_SECRET`, `CORS_ORIGIN`, `PORT` (opcional).
+- La imagen no ejecuta migraciones: se corren antes del deploy con `pnpm db:deploy` contra la base. El seed es opcional (`pnpm db:seed`).
+- `.dockerignore` en la raíz excluye `node_modules`, `dist`, `.env*` y el cliente de Prisma generado.

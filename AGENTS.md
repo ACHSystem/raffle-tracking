@@ -8,9 +8,9 @@ Alcance implementado:
 
 - Login real contra la API con token JWT (`POST /api/auth/login`).
 - Perfil del usuario autenticado: consulta y edición de nombre, apellido, usuario, cédula y teléfono (`/perfil`).
-- Registro de pago: comprador, vendedor, datos de pago y modalidad, teléfono y cédula del vendedor, cantidad y número(s) de ticket.
+- Registro de pago: comprador, datos de pago y modalidad, cantidad y número(s) de ticket. El vendedor se toma del usuario autenticado y no se edita en el formulario.
 - Listado de tickets vendidos y resumen por moneda.
-- Generación de ticket con boleto imprimible y compartible como imagen PNG, con código de barras.
+- Generación de ticket con boleto imprimible y compartible como imagen PNG, con código de barras. La numeración la asigna la API (`POST /api/tickets/numbers`) desde `MED-000100`.
 - Verificación de pagos pendientes.
 - Registro público por QR: el comprador solo llena nombre, cédula y teléfono.
 - Rifa única: el frontend consume `GET /api/raffles/current` y asocia cada venta a esa rifa. El CRUD de rifas queda solo en la API.
@@ -43,7 +43,8 @@ Antes de correr la API o la base: copia `apps/api/.env.example` a `apps/api/.env
 
 - `apps/web`: SPA React 19 + Vite + Tailwind 4 + shadcn/ui. Rutas en `src/router.tsx` (`/login`, `/registro`, `/`, `/verificacion`, `/tickets`, `/perfil`), layout mobile-first en `src/components/layout/app-layout.tsx` y navegación inferior en `bottom-nav.tsx`.
 - El boleto vive en `features/tickets/ticket-preview.tsx` (un componente por número de ticket); la exportación PNG usa `html-to-image` en `ticket-share.ts` y la impresión se define en `index.css` con `@media print`.
-- `apps/api`: NestJS ESM con prefijo global `/api`, validación Zod y Prisma 7 sobre PostgreSQL (Neon). Módulos `auth`, `profile`, `raffles` y `health`.
+- Los números de ticket los asigna la API en `tickets.service.ts` usando la tabla `TicketSequence` (una secuencia por rifa, inicia en 100). El frontend los pide al guardar la venta con `features/tickets/tickets.api.ts`.
+- `apps/api`: NestJS ESM con prefijo global `/api`, validación Zod y Prisma 7 sobre PostgreSQL (Neon). Módulos `auth`, `profile`, `raffles`, `tickets` y `health`.
 - `packages/shared`: única fuente de contratos del dominio: esquemas Zod + tipos.
 
 ## Despliegue
@@ -55,6 +56,7 @@ Antes de correr la API o la base: copia `apps/api/.env.example` a `apps/api/.env
 
 - Cambiar `packages/shared` exige rebuild (`pnpm --filter @raffle-tracking/shared build`) salvo que `pnpm dev` esté corriendo su watcher. Web y API importan `dist`, no `src`.
 - Validación backend: define o extiende esquemas Zod en `packages/shared` y úsalos en Nest con `@Body({ schema })` / `@Param('id', { schema })` (`StandardSchemaValidationPipe`). No agregues DTOs con class-validator. El frontend de perfil y la rifa actual reutilizan esos esquemas con `zodResolver`.
+- Los números de ticket no se generan en el frontend ni se piden al usuario: los reserva la API con `POST /api/tickets/numbers` dentro de una secuencia por rifa. No insertes números manualmente en `localStorage` ni dupliques el formato `MED-000000`.
 - Endpoints privados: usa `@UseInterceptors(CurrentUserInterceptor)` y `@CurrentUser()` para obtener el usuario del token. No leas el header manualmente en cada controlador.
 - Los formularios mock de tickets usan `src/features/tickets/tickets.schema.ts` y sus tipos locales; si se conectan a la API, muévelos a `packages/shared`.
 - La API es ESM/NodeNext: los imports relativos llevan extensión `.js` (`./raffles.service.js`). En web usa el alias `@/` y `import type` por `verbatimModuleSyntax`.

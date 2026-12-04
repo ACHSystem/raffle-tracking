@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import {
   FiAlertCircle,
   FiCalendar,
@@ -16,7 +16,7 @@ import {
 import { toast } from 'sonner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -25,41 +25,46 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { fallbackSeller, useAuthStore } from '@/features/auth/auth.store';
 import { useCurrentRaffleStore } from '@/features/raffles/raffles.store';
 import { getErrorMessage } from '@/lib/errors';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CedulaField, PhoneField } from '@/features/tickets/person-fields';
+import { generateTicketNumbers } from '@/features/tickets/tickets.api';
 import { shareTicketImages } from '@/features/tickets/ticket-share';
 import { TicketPreview } from '@/features/tickets/ticket-preview';
 import { paymentMethodLabels } from '@/features/tickets/ticket-status';
-import {
-  parseTicketNumbers,
-  ticketFormSchema,
-  type TicketFormValues,
-} from '@/features/tickets/tickets.schema';
+import { ticketFormSchema, type TicketFormValues } from '@/features/tickets/tickets.schema';
 import { useTicketsStore } from '@/features/tickets/tickets.store';
 import {
   CURRENCIES,
   PAYMENT_METHODS,
   type Currency,
   type PaymentMethod,
-  type Person,
   type RegistrationRequest,
 } from '@/features/tickets/tickets.types';
 
-function getDefaultValues(seller: Person): TicketFormValues {
+interface IssuedTicket {
+  numbers: string[];
+  raffleName: string;
+  drawDate: string;
+  buyerName: string;
+  buyerPhone: string;
+  sellerName: string;
+  sellerId: string;
+  amount: number;
+  currency: Currency;
+  paymentMethod: PaymentMethod;
+  createdAt: string;
+}
+
+function getDefaultValues(): TicketFormValues {
   return {
     buyerName: '',
     buyerId: '',
     buyerPhone: '',
-    sellerName: seller.name,
-    sellerId: seller.id,
-    sellerPhone: seller.phone,
-    quantity: 1,
-    ticketNumbers: '',
+    quantity: '1',
     amount: 10,
     currency: 'USD',
     paymentMethod: 'PAGO_MOVIL',
@@ -79,8 +84,11 @@ export function TicketGenerationPage() {
   const addTicket = useTicketsStore((state) => state.addTicket);
   const markRequestConverted = useTicketsStore((state) => state.markRequestConverted);
   const formRef = useRef<HTMLElement>(null);
+  const previewRef = useRef<HTMLElement>(null);
   const shareRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [issuedTicket, setIssuedTicket] = useState<IssuedTicket | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
 
   const {
@@ -92,13 +100,9 @@ export function TicketGenerationPage() {
     formState: { errors },
   } = useForm<TicketFormValues>({
     resolver: zodResolver(ticketFormSchema),
-    defaultValues: getDefaultValues(seller),
+    defaultValues: getDefaultValues(),
   });
 
-  const values = useWatch({ control });
-  const previewNumbers = parseTicketNumbers(values.ticketNumbers ?? '');
-  const previewAmount = Number.isFinite(values.amount) ? (values.amount ?? 0) : 0;
-  const previewTickets = previewNumbers.length > 0 ? previewNumbers : [''];
   const pendingRequests = requests.filter((request) => request.status === 'PENDING');
 
   useEffect(() => {
@@ -110,11 +114,7 @@ export function TicketGenerationPage() {
     setValue('buyerName', request.buyer.name, { shouldValidate: true });
     setValue('buyerId', request.buyer.id, { shouldValidate: true });
     setValue('buyerPhone', request.buyer.phone, { shouldValidate: true });
-    setValue('sellerName', request.seller.name, { shouldValidate: true });
-    setValue('sellerId', request.seller.id, { shouldValidate: true });
-    setValue('sellerPhone', request.seller.phone, { shouldValidate: true });
-    setValue('quantity', request.quantity, { shouldValidate: true });
-    setValue('ticketNumbers', '', { shouldValidate: false });
+    setValue('quantity', String(request.quantity), { shouldValidate: true });
     setValue('amount', request.amount, { shouldValidate: true });
     setValue('currency', request.currency, { shouldValidate: true });
     setValue('paymentMethod', request.paymentMethod, { shouldValidate: true });
@@ -122,52 +122,83 @@ export function TicketGenerationPage() {
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const onSubmit = handleSubmit((formValues) => {
+  const onSubmit = handleSubmit(async (formValues) => {
     if (!raffle) {
       toast.error('No hay una rifa activa. No se puede registrar la venta.');
       return;
     }
 
-    const ticketNumbers = parseTicketNumbers(formValues.ticketNumbers);
+    setIsSaving(true);
 
-    addTicket({
-      raffleId: raffle.id,
-      ticketNumbers,
-      buyer: {
-        name: formValues.buyerName.trim(),
-        id: formValues.buyerId.trim(),
-        phone: formValues.buyerPhone.trim(),
-      },
-      seller: {
-        name: formValues.sellerName.trim(),
-        id: formValues.sellerId.trim(),
-        phone: formValues.sellerPhone.trim(),
-      },
-      quantity: formValues.quantity,
-      amount: formValues.amount,
-      currency: formValues.currency,
-      paymentMethod: formValues.paymentMethod,
-      origin: selectedRequestId ? 'QR' : 'MANUAL',
-    });
+    try {
+      const numbers = await generateTicketNumbers(raffle.id, Number(formValues.quantity));
+      const issued: IssuedTicket = {
+        numbers,
+        raffleName: raffle.name,
+        drawDate: raffle.drawDate,
+        buyerName: formValues.buyerName.trim(),
+        buyerPhone: formValues.buyerPhone.trim(),
+        sellerName: seller.name,
+        sellerId: seller.id,
+        amount: formValues.amount,
+        currency: formValues.currency,
+        paymentMethod: formValues.paymentMethod,
+        createdAt: new Date().toISOString(),
+      };
 
-    if (selectedRequestId) {
-      markRequestConverted(selectedRequestId);
+      addTicket({
+        raffleId: raffle.id,
+        ticketNumbers: numbers,
+        buyer: {
+          name: issued.buyerName,
+          id: formValues.buyerId.trim(),
+          phone: issued.buyerPhone,
+        },
+        seller: {
+          name: seller.name,
+          id: seller.id,
+          phone: seller.phone,
+        },
+        quantity: numbers.length,
+        amount: issued.amount,
+        currency: issued.currency,
+        paymentMethod: issued.paymentMethod,
+        origin: selectedRequestId ? 'QR' : 'MANUAL',
+      });
+
+      if (selectedRequestId) {
+        markRequestConverted(selectedRequestId);
+      }
+
+      setIssuedTicket(issued);
+      toast.success(
+        numbers.length === 1
+          ? `Ticket ${numbers[0]} generado`
+          : `${numbers.length} tickets generados`,
+      );
+      reset(getDefaultValues());
+      setSelectedRequestId(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsSaving(false);
     }
-
-    toast.success(`Ticket ${ticketNumbers[0]} generado`);
-    reset(getDefaultValues(seller));
-    setSelectedRequestId(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  useEffect(() => {
+    if (issuedTicket) {
+      previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [issuedTicket]);
+
   const handleShare = async () => {
-    if (previewNumbers.length === 0) {
-      toast.error('Agrega al menos un número de ticket para compartir.');
+    if (!issuedTicket) {
+      toast.error('Genera un ticket antes de compartirlo.');
       return;
     }
 
     const nodes = shareRefs.current
-      .slice(0, previewTickets.length)
+      .slice(0, issuedTicket.numbers.length)
       .filter((node): node is HTMLDivElement => Boolean(node?.isConnected));
 
     if (nodes.length === 0) {
@@ -180,11 +211,11 @@ export function TicketGenerationPage() {
     try {
       const result = await shareTicketImages(nodes, {
         title:
-          previewNumbers.length > 1
-            ? `Tickets ${previewNumbers.join(', ')}`
-            : `Ticket ${previewNumbers[0]}`,
-        text: raffle ? `${raffle.name} · Sorteo: ${formatDate(raffle.drawDate)}` : undefined,
-        filePrefix: previewNumbers[0],
+          issuedTicket.numbers.length > 1
+            ? `Tickets ${issuedTicket.numbers.join(', ')}`
+            : `Ticket ${issuedTicket.numbers[0]}`,
+        text: `${issuedTicket.raffleName} · ${issuedTicket.buyerName}`,
+        filePrefix: issuedTicket.numbers[0],
       });
 
       if (result === 'downloaded') {
@@ -207,7 +238,7 @@ export function TicketGenerationPage() {
         <p className="text-[10px] font-bold tracking-[0.22em] text-brand-red uppercase">Emisión</p>
         <h1 className="brand-heading mt-1 text-3xl text-brand-wine">Generar ticket</h1>
         <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-          Completa los datos de la venta. El ticket se guarda como pendiente de verificación.
+          Completa los datos de la venta. El sistema asignará los números de ticket al guardar.
         </p>
       </div>
 
@@ -304,7 +335,7 @@ export function TicketGenerationPage() {
 
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <span className="truncate text-[10px] text-muted-foreground">
-                    Vendedor: {request.seller.name}
+                    Registrado por: {request.seller.name}
                   </span>
                   <Button
                     type="button"
@@ -330,13 +361,26 @@ export function TicketGenerationPage() {
             <h2 id="ticket-form-title" className="text-base font-bold text-brand-wine">
               Datos de la venta
             </h2>
-            <p className="text-[10px] text-muted-foreground">
-              Los campos del vendedor vienen precargados.
-            </p>
+            <p className="text-[10px] text-muted-foreground">El vendedor se toma de tu sesión.</p>
           </div>
         </div>
 
         <form onSubmit={onSubmit} noValidate className="ticket-surface ticket-notch p-4">
+          <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-brand-wine/10 bg-brand-cream/60 px-3 py-2.5">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-wine text-brand-offwhite">
+              <FiUser className="size-4" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[9px] font-bold tracking-[0.16em] text-muted-foreground uppercase">
+                Vendiendo como
+              </p>
+              <p className="truncate text-sm font-semibold text-brand-navy">
+                {seller.name}
+                <span className="font-normal text-muted-foreground"> · {seller.id}</span>
+              </p>
+            </div>
+          </div>
+
           <FieldGroup className="gap-4">
             <div className="grid grid-cols-2 gap-3">
               <Field className="col-span-2">
@@ -387,59 +431,6 @@ export function TicketGenerationPage() {
                   )}
                 />
                 <FieldError errors={[errors.buyerPhone]} />
-              </Field>
-            </div>
-
-            <div className="ticket-dashed" />
-
-            <div className="grid grid-cols-2 gap-3">
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="seller-name">Vendedor</FieldLabel>
-                <Input
-                  id="seller-name"
-                  className="h-11"
-                  aria-invalid={Boolean(errors.sellerName)}
-                  {...register('sellerName')}
-                />
-                <FieldError errors={[errors.sellerName]} />
-              </Field>
-
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="seller-id">Cédula vendedor</FieldLabel>
-                <Controller
-                  control={control}
-                  name="sellerId"
-                  render={({ field, fieldState }) => (
-                    <CedulaField
-                      id="seller-id"
-                      name={field.name}
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      invalid={fieldState.invalid}
-                    />
-                  )}
-                />
-                <FieldError errors={[errors.sellerId]} />
-              </Field>
-
-              <Field className="col-span-2">
-                <FieldLabel htmlFor="seller-phone">Teléfono vendedor</FieldLabel>
-                <Controller
-                  control={control}
-                  name="sellerPhone"
-                  render={({ field, fieldState }) => (
-                    <PhoneField
-                      id="seller-phone"
-                      name={field.name}
-                      value={field.value}
-                      onChange={field.onChange}
-                      onBlur={field.onBlur}
-                      invalid={fieldState.invalid}
-                    />
-                  )}
-                />
-                <FieldError errors={[errors.sellerPhone]} />
               </Field>
             </div>
 
@@ -513,35 +504,29 @@ export function TicketGenerationPage() {
 
               <Field>
                 <FieldLabel htmlFor="quantity">Cantidad</FieldLabel>
-                <Input
-                  id="quantity"
-                  type="number"
-                  min={1}
-                  max={50}
-                  inputMode="numeric"
-                  className="h-11"
-                  aria-invalid={Boolean(errors.quantity)}
-                  {...register('quantity', { valueAsNumber: true })}
+                <Controller
+                  control={control}
+                  name="quantity"
+                  render={({ field, fieldState }) => (
+                    <Input
+                      id="quantity"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={2}
+                      pattern="[0-9]*"
+                      className="h-11"
+                      placeholder="1"
+                      value={field.value}
+                      onChange={(event) => field.onChange(event.target.value.replace(/\D/g, ''))}
+                      onBlur={field.onBlur}
+                      aria-invalid={fieldState.invalid}
+                    />
+                  )}
                 />
                 <FieldError errors={[errors.quantity]} />
               </Field>
             </div>
-
-            <Field>
-              <FieldLabel htmlFor="ticket-numbers">Números de ticket</FieldLabel>
-              <Textarea
-                id="ticket-numbers"
-                rows={2}
-                className="min-h-20"
-                placeholder="MED-000134, MED-000135"
-                aria-invalid={Boolean(errors.ticketNumbers)}
-                {...register('ticketNumbers')}
-              />
-              <FieldDescription>
-                Sepáralos con coma. Deben coincidir con la cantidad indicada.
-              </FieldDescription>
-              <FieldError errors={[errors.ticketNumbers]} />
-            </Field>
           </FieldGroup>
 
           <div className="mt-5 grid grid-cols-2 gap-2">
@@ -550,7 +535,7 @@ export function TicketGenerationPage() {
               variant="outline"
               className="h-11"
               onClick={() => {
-                reset(getDefaultValues(seller));
+                reset(getDefaultValues());
                 setSelectedRequestId(null);
               }}
             >
@@ -558,17 +543,17 @@ export function TicketGenerationPage() {
             </Button>
             <Button
               type="submit"
-              disabled={!raffle}
+              disabled={!raffle || isSaving}
               className="h-11 bg-brand-red text-brand-offwhite hover:bg-brand-red/90"
             >
               <FiSave />
-              Guardar ticket
+              {isSaving ? 'Generando…' : 'Guardar ticket'}
             </Button>
           </div>
         </form>
       </section>
 
-      <section aria-labelledby="ticket-preview-title">
+      <section ref={previewRef} className="scroll-mt-24" aria-labelledby="ticket-preview-title">
         <div className="mb-3 flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-brand-red text-brand-offwhite">
@@ -576,10 +561,12 @@ export function TicketGenerationPage() {
             </span>
             <div>
               <h2 id="ticket-preview-title" className="text-base font-bold text-brand-wine">
-                Vista previa
+                {issuedTicket ? 'Ticket emitido' : 'Ticket de la venta'}
               </h2>
               <p className="text-[10px] text-muted-foreground">
-                Comparte el boleto o imprímelo para entregarlo.
+                {issuedTicket
+                  ? 'Comparte el boleto o imprímelo para entregarlo.'
+                  : 'El número se asigna automáticamente al guardar.'}
               </p>
             </div>
           </div>
@@ -590,41 +577,58 @@ export function TicketGenerationPage() {
               variant="outline"
               className="h-11"
               onClick={() => void handleShare()}
-              disabled={isSharing || previewNumbers.length === 0}
+              disabled={!issuedTicket || isSharing}
             >
               <FiShare2 />
               {isSharing ? 'Generando…' : 'Compartir'}
             </Button>
-            <Button type="button" variant="outline" className="h-11" onClick={() => window.print()}>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => window.print()}
+              disabled={!issuedTicket}
+            >
               <FiPrinter />
               Imprimir
             </Button>
           </div>
         </div>
 
-        <div className="flex flex-col gap-4">
-          {previewTickets.map((number, index) => (
-            <div
-              key={number || 'placeholder'}
-              ref={(node) => {
-                shareRefs.current[index] = node;
-              }}
-            >
-              <TicketPreview
-                raffleName={raffle?.name}
-                drawDate={raffle?.drawDate}
-                ticketNumber={number}
-                buyerName={values.buyerName ?? ''}
-                buyerPhone={values.buyerPhone ?? ''}
-                sellerName={values.sellerName ?? ''}
-                sellerId={values.sellerId ?? ''}
-                amount={previewAmount}
-                currency={values.currency ?? 'USD'}
-                paymentMethod={values.paymentMethod ?? 'PAGO_MOVIL'}
-              />
-            </div>
-          ))}
-        </div>
+        {issuedTicket ? (
+          <div className="flex flex-col gap-4">
+            {issuedTicket.numbers.map((number, index) => (
+              <div
+                key={number}
+                ref={(node) => {
+                  shareRefs.current[index] = node;
+                }}
+              >
+                <TicketPreview
+                  raffleName={issuedTicket.raffleName}
+                  drawDate={issuedTicket.drawDate}
+                  ticketNumber={number}
+                  buyerName={issuedTicket.buyerName}
+                  buyerPhone={issuedTicket.buyerPhone}
+                  sellerName={issuedTicket.sellerName}
+                  sellerId={issuedTicket.sellerId}
+                  amount={issuedTicket.amount}
+                  currency={issuedTicket.currency}
+                  paymentMethod={issuedTicket.paymentMethod}
+                  issueDate={issuedTicket.createdAt}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-brand-wine/20 bg-card/60 px-5 py-8 text-center">
+            <p className="text-sm font-semibold text-brand-navy">Aún no hay ticket emitido</p>
+            <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-muted-foreground">
+              Completa la venta y pulsa “Guardar ticket”. El sistema asignará el número
+              automáticamente.
+            </p>
+          </div>
+        )}
       </section>
 
       <div className="no-print flex items-start gap-2 rounded-2xl border border-brand-wine/10 bg-card p-3 text-[11px] leading-relaxed text-muted-foreground">

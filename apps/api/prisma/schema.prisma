@@ -71,8 +71,9 @@ model Raffle {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  sales   TicketSale[]
-  numbers TicketNumber[]
+  sales    TicketSale[]
+  numbers  TicketNumber[]
+  sequence TicketSequence?
 
   @@index([status])
   @@index([drawDate])
@@ -115,6 +116,15 @@ model TicketNumber {
 
   @@unique([raffleId, number])
   @@index([saleId])
+}
+
+// Secuencia de numeración por rifa. El primer número asignado es el 100.
+model TicketSequence {
+  raffleId   String   @id
+  nextNumber Int      @default(100)
+  updatedAt  DateTime @updatedAt
+
+  raffle Raffle @relation(fields: [raffleId], references: [id], onDelete: Cascade)
 }
 
 model Payment {

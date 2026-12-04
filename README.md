@@ -8,14 +8,14 @@ El sistema centraliza el registro de pagos de tickets de una rifa y su operació
 
 - **Autenticación:** inicio de sesión con usuario y contraseña contra la API. La sesión se mantiene con un token JWT.
 - **Perfil:** consulta y edición de los datos del usuario autenticado (nombre, apellido, usuario, cédula y teléfono).
-- **Registro de pago:** nombre del comprador, vendedor, datos de pago y modalidad, teléfono y cédula del vendedor, cantidad de tickets y número(s) de ticket.
+- **Registro de pago:** nombre del comprador, datos de pago y modalidad, cantidad de tickets y número(s) de ticket. El vendedor se toma del usuario autenticado y no es editable.
 - **Listado de registros:** consulta de los pagos y tickets registrados.
 - **Generación de ticket:** emisión del boleto con los datos de la venta, código de barras, impresión y compartición como imagen PNG.
 - **Verificación de pago:** validación del estado de un pago o ticket.
 
 > **Rifa única:** el sistema opera con una sola rifa en curso. La API conserva el CRUD de rifas, pero el frontend no permite crear ni eliminar rifas: todas las ventas se asocian a la rifa `ACTIVE` que devuelve `GET /api/raffles/current`.
 
-> **Estado actual:** el login ya se valida contra la API y el perfil se edita en PostgreSQL. Los tickets y solicitudes del flujo de venta todavía viven en `localStorage` como datos de demostración; la rifa actual se consulta desde la API.
+> **Estado actual:** el login ya se valida contra la API y el perfil se edita en PostgreSQL. La numeración de los tickets la asigna la API (`POST /api/tickets/numbers`), pero las ventas y solicitudes todavía viven en `localStorage` como datos de demostración; la rifa actual se consulta desde la API.
 
 ## Stack
 
@@ -143,18 +143,19 @@ El botón central de la barra inferior abre el QR que lleva a `/registro`. El fo
 
 ## Endpoints actuales
 
-| Método   | Ruta                   | Descripción                                  |
-| -------- | ---------------------- | -------------------------------------------- |
-| `GET`    | `/api/health`          | Estado de la API y de la conexión a la base. |
-| `POST`   | `/api/auth/login`      | Valida credenciales y devuelve el token JWT. |
-| `GET`    | `/api/profile`         | Devuelve el perfil del usuario autenticado.  |
-| `PATCH`  | `/api/profile`         | Actualiza el perfil del usuario autenticado. |
-| `GET`    | `/api/raffles/current` | Devuelve la única rifa activa en curso.      |
-| `GET`    | `/api/raffles`         | Lista todas las rifas.                       |
-| `GET`    | `/api/raffles/:id`     | Obtiene una rifa.                            |
-| `POST`   | `/api/raffles`         | Crea una rifa.                               |
-| `PATCH`  | `/api/raffles/:id`     | Actualiza una rifa.                          |
-| `DELETE` | `/api/raffles/:id`     | Elimina una rifa.                            |
+| Método   | Ruta                   | Descripción                                      |
+| -------- | ---------------------- | ------------------------------------------------ |
+| `GET`    | `/api/health`          | Estado de la API y de la conexión a la base.     |
+| `POST`   | `/api/auth/login`      | Valida credenciales y devuelve el token JWT.     |
+| `GET`    | `/api/profile`         | Devuelve el perfil del usuario autenticado.      |
+| `PATCH`  | `/api/profile`         | Actualiza el perfil del usuario autenticado.     |
+| `GET`    | `/api/raffles/current` | Devuelve la única rifa activa en curso.          |
+| `GET`    | `/api/raffles`         | Lista todas las rifas.                           |
+| `GET`    | `/api/raffles/:id`     | Obtiene una rifa.                                |
+| `POST`   | `/api/raffles`         | Crea una rifa.                                   |
+| `PATCH`  | `/api/raffles/:id`     | Actualiza una rifa.                              |
+| `DELETE` | `/api/raffles/:id`     | Elimina una rifa.                                |
+| `POST`   | `/api/tickets/numbers` | Genera los números de ticket de una rifa activa. |
 
 `GET /api/profile` y `PATCH /api/profile` requieren `Authorization: Bearer <token>`. El token se obtiene con:
 
@@ -163,6 +164,8 @@ curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"admin","password":"admin"}'
 ```
+
+`POST /api/tickets/numbers` también requiere el token. Recibe `{ "raffleId": "...", "quantity": 2 }` y devuelve los números correlativos de esa rifa: `MED-000100`, `MED-000101`, etc. La secuencia empieza en 100 y se guarda en la tabla `TicketSequence`.
 
 El CRUD de rifas se conserva en la API, pero el frontend solo consume la rifa activa.
 

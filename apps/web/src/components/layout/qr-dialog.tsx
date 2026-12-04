@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { demoUser, useAuthStore } from '@/features/auth/auth.store';
+import { fallbackSeller, useAuthStore } from '@/features/auth/auth.store';
 import { buildRegistrationUrl } from '@/features/tickets/registration-url';
 import { currencyLabels, paymentMethodLabels } from '@/features/tickets/ticket-status';
 import {
@@ -36,7 +36,7 @@ interface QrDialogProps {
 
 export function QrDialog({ children }: QrDialogProps) {
   const user = useAuthStore((state) => state.user);
-  const seller = user?.seller ?? demoUser.seller;
+  const seller = user?.seller ?? fallbackSeller;
   const [amount, setAmount] = useState('10');
   const [quantity, setQuantity] = useState('1');
   const [currency, setCurrency] = useState<Currency>('USD');

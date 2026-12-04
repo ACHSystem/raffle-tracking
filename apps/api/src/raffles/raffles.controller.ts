@@ -27,6 +27,11 @@ export class RafflesController {
     return this.rafflesService.findAll();
   }
 
+  @Get('current')
+  findCurrent(): Promise<Raffle> {
+    return this.rafflesService.findCurrent();
+  }
+
   @Get(':id')
   findOne(
     @Param('id', { schema: raffleIdSchema }) id: string,

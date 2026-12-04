@@ -7,7 +7,7 @@ import { BrandMark } from '@/components/layout/brand-mark';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { demoUser, useAuthStore } from '@/features/auth/auth.store';
+import { fallbackSeller as defaultSeller, useAuthStore } from '@/features/auth/auth.store';
 import { formatMoney } from '@/lib/format';
 import { CedulaField, PhoneField } from '@/features/tickets/person-fields';
 import { readSaleContext } from '@/features/tickets/registration-url';
@@ -22,7 +22,7 @@ import type { RegistrationRequest } from '@/features/tickets/tickets.types';
 export function PublicRegistrationPage() {
   const [searchParams] = useSearchParams();
   const user = useAuthStore((state) => state.user);
-  const fallbackSeller = user?.seller ?? demoUser.seller;
+  const fallbackSeller = user?.seller ?? defaultSeller;
   const sale = useMemo(
     () => readSaleContext(searchParams, fallbackSeller),
     [fallbackSeller, searchParams],

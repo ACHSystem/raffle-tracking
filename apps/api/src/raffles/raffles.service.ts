@@ -29,6 +29,19 @@ export class RafflesService {
     return this.toRaffle(raffle);
   }
 
+  async findCurrent(): Promise<Raffle> {
+    const raffle = await this.prisma.raffle.findFirst({
+      where: { status: 'ACTIVE' },
+      orderBy: { drawDate: 'asc' },
+    });
+
+    if (!raffle) {
+      throw new NotFoundException('No hay una rifa activa en este momento');
+    }
+
+    return this.toRaffle(raffle);
+  }
+
   async create(input: CreateRaffleInput): Promise<Raffle> {
     const raffle = await this.prisma.raffle.create({
       data: {

@@ -1,25 +1,24 @@
-import type { CreateRaffleInput, Raffle } from '@raffle-tracking/shared';
+import type { Raffle } from '@raffle-tracking/shared';
 import { create } from 'zustand';
 import { getErrorMessage } from '@/lib/errors';
-import { createRaffle, deleteRaffle, getRaffles } from './raffles.api';
+import { getCurrentRaffle } from './raffles.api';
 
-interface RafflesState {
-  raffles: Raffle[];
+interface CurrentRaffleState {
+  raffle: Raffle | null;
   isLoading: boolean;
   hasLoaded: boolean;
   error: string | null;
-  loadRaffles: (force?: boolean) => Promise<void>;
-  addRaffle: (input: CreateRaffleInput) => Promise<Raffle>;
-  removeRaffle: (id: string) => Promise<void>;
+  loadCurrentRaffle: (force?: boolean) => Promise<void>;
+  reset: () => void;
 }
 
-export const useRafflesStore = create<RafflesState>((set, get) => ({
-  raffles: [],
+export const useCurrentRaffleStore = create<CurrentRaffleState>((set, get) => ({
+  raffle: null,
   isLoading: false,
   hasLoaded: false,
   error: null,
 
-  async loadRaffles(force = false) {
+  async loadCurrentRaffle(force = false) {
     if (get().isLoading || (get().hasLoaded && !force)) {
       return;
     }
@@ -27,29 +26,16 @@ export const useRafflesStore = create<RafflesState>((set, get) => ({
     set({ isLoading: true, error: null });
 
     try {
-      const raffles = await getRaffles();
-      set({ raffles, hasLoaded: true });
+      const raffle = await getCurrentRaffle();
+      set({ raffle, hasLoaded: true });
     } catch (error) {
-      set({ error: getErrorMessage(error) });
+      set({ raffle: null, error: getErrorMessage(error) });
     } finally {
       set({ isLoading: false });
     }
   },
 
-  async addRaffle(input) {
-    const raffle = await createRaffle(input);
-    set((state) => ({
-      raffles: [raffle, ...state.raffles],
-      hasLoaded: true,
-      error: null,
-    }));
-    return raffle;
-  },
-
-  async removeRaffle(id) {
-    await deleteRaffle(id);
-    set((state) => ({
-      raffles: state.raffles.filter((raffle) => raffle.id !== id),
-    }));
+  reset() {
+    set({ raffle: null, isLoading: false, hasLoaded: false, error: null });
   },
 }));

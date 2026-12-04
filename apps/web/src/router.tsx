@@ -26,8 +26,8 @@ const TicketGenerationPage = lazy(() =>
     default: module.TicketGenerationPage,
   })),
 );
-const RafflesPage = lazy(() =>
-  import('@/pages/raffles-page').then((module) => ({ default: module.RafflesPage })),
+const ProfilePage = lazy(() =>
+  import('@/pages/profile-page').then((module) => ({ default: module.ProfilePage })),
 );
 const NotFoundPage = lazy(() =>
   import('@/pages/not-found-page').then((module) => ({ default: module.NotFoundPage })),
@@ -65,7 +65,7 @@ export const router = createBrowserRouter([
       { index: true, element: withSuspense(<SoldTicketsPage />) },
       { path: 'verificacion', element: withSuspense(<VerificationPage />) },
       { path: 'tickets', element: withSuspense(<TicketGenerationPage />) },
-      { path: 'rifas', element: withSuspense(<RafflesPage />) },
+      { path: 'perfil', element: withSuspense(<ProfilePage />) },
       { path: '*', element: withSuspense(<NotFoundPage />) },
     ],
   },

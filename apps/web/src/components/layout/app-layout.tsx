@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { FiLogOut } from 'react-icons/fi';
 import { Link, Outlet, useNavigate } from 'react-router';
 import { toast } from 'sonner';
@@ -14,16 +15,26 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { useProfileStore } from '@/features/profile/profile.store';
 import { BottomNav } from './bottom-nav';
 import { BrandMark } from './brand-mark';
 
 export function AppLayout() {
+  const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const loadProfile = useProfileStore((state) => state.loadProfile);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (token) {
+      void loadProfile();
+    }
+  }, [loadProfile, token]);
 
   const handleLogout = () => {
     logout();
+    useProfileStore.getState().reset();
     toast.success('Sesión cerrada');
     navigate('/login', { replace: true });
   };

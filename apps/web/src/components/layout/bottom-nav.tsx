@@ -1,5 +1,5 @@
 import type { IconType } from 'react-icons';
-import { FiGrid, FiHome, FiPlusSquare, FiShield, FiTag } from 'react-icons/fi';
+import { FiGrid, FiHome, FiPlusSquare, FiShield, FiUser } from 'react-icons/fi';
 import { NavLink } from 'react-router';
 import { cn } from '@/lib/utils';
 import { QrDialog } from './qr-dialog';
@@ -18,7 +18,7 @@ const navItems: NavItemProps[] = [
 
 const secondaryItems: NavItemProps[] = [
   { to: '/tickets', label: 'Tickets', icon: FiPlusSquare },
-  { to: '/rifas', label: 'Rifas', icon: FiTag },
+  { to: '/perfil', label: 'Perfil', icon: FiUser },
 ];
 
 function NavItem({ to, label, icon: Icon, end }: NavItemProps) {

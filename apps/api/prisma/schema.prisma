@@ -9,10 +9,56 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  ADMIN
+  SELLER
+  CLIENT
+}
+
 enum RaffleStatus {
   DRAFT
   ACTIVE
   FINISHED
+}
+
+enum Currency {
+  USD
+  BS
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MOBILE_PAYMENT
+  ZELLE
+  BINANCE
+  OTHER
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  firstName    String
+  lastName     String
+  username     String?  @unique
+  passwordHash String?
+  identify     String   @unique
+  phone        String
+  role         UserRole @default(CLIENT)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sales     TicketSale[] @relation("TicketSeller")
+  purchases TicketSale[] @relation("TicketClient")
+
+  @@index([role])
+  @@index([lastName, firstName])
 }
 
 model Raffle {
@@ -25,6 +71,71 @@ model Raffle {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
+  sales   TicketSale[]
+  numbers TicketNumber[]
+
   @@index([status])
   @@index([drawDate])
+}
+
+// Registro de una compra/venta. Puede incluir varios números.
+model TicketSale {
+  id            String        @id @default(cuid())
+  raffleId      String
+  sellerId      String
+  clientId      String
+  quantity      Int
+  amount        Decimal       @db.Decimal(12, 2)
+  currency      Currency
+  paymentMethod PaymentMethod
+  purchasedAt   DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  raffle  Raffle         @relation(fields: [raffleId], references: [id], onDelete: Restrict)
+  seller  User           @relation("TicketSeller", fields: [sellerId], references: [id], onDelete: Restrict)
+  client  User           @relation("TicketClient", fields: [clientId], references: [id], onDelete: Restrict)
+  numbers TicketNumber[]
+  payment Payment?
+
+  @@index([raffleId, purchasedAt])
+  @@index([sellerId, purchasedAt])
+  @@index([clientId, purchasedAt])
+}
+
+// Número individual del ticket. Único dentro de cada rifa.
+model TicketNumber {
+  id       String @id @default(cuid())
+  saleId   String
+  raffleId String
+  number   String
+
+  sale   TicketSale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  raffle Raffle     @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+
+  @@unique([raffleId, number])
+  @@index([saleId])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  saleId         String        @unique
+  payerFirstName String
+  payerLastName  String
+  payerIdentify  String
+  payerPhone     String
+  bank           String?
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  amount         Decimal       @db.Decimal(12, 2)
+  currency       Currency
+  reference      String?
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  sale TicketSale @relation(fields: [saleId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([payerIdentify])
 }

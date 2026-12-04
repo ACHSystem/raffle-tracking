@@ -1,12 +1,22 @@
-import { useMemo, useState } from 'react';
-import { FiClock, FiDollarSign, FiGrid, FiInbox, FiSearch, FiTag } from 'react-icons/fi';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  FiCalendar,
+  FiClock,
+  FiDollarSign,
+  FiGrid,
+  FiInbox,
+  FiSearch,
+  FiTag,
+} from 'react-icons/fi';
 import { Link } from 'react-router';
 import { Input } from '@/components/ui/input';
+import { raffleStatusLabels } from '@/features/raffles/raffle-status';
+import { useCurrentRaffleStore } from '@/features/raffles/raffles.store';
 import { TicketCard } from '@/features/tickets/ticket-card';
 import { paymentStatusLabels } from '@/features/tickets/ticket-status';
 import { useTicketsStore } from '@/features/tickets/tickets.store';
 import type { PaymentStatus } from '@/features/tickets/tickets.types';
-import { formatMoney } from '@/lib/format';
+import { formatDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 type StatusFilter = 'ALL' | PaymentStatus;
@@ -68,8 +78,14 @@ function SummaryTile({ label, value, detail, icon: Icon, dark = false }: Summary
 export function SoldTicketsPage() {
   const tickets = useTicketsStore((state) => state.tickets);
   const requests = useTicketsStore((state) => state.requests);
+  const raffle = useCurrentRaffleStore((state) => state.raffle);
+  const loadCurrentRaffle = useCurrentRaffleStore((state) => state.loadCurrentRaffle);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+
+  useEffect(() => {
+    void loadCurrentRaffle();
+  }, [loadCurrentRaffle]);
 
   const pendingRequests = requests.filter((request) => request.status === 'PENDING');
 
@@ -128,6 +144,27 @@ export function SoldTicketsPage() {
           Revisa los pagos registrados, su estado y los datos del comprador y vendedor.
         </p>
       </div>
+
+      {raffle ? (
+        <section
+          aria-label="Rifa en curso"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-brand-wine/10 bg-brand-wine p-4 text-brand-offwhite"
+        >
+          <div className="min-w-0">
+            <p className="text-[9px] font-bold tracking-[0.18em] text-brand-cream/60 uppercase">
+              Rifa en curso
+            </p>
+            <p className="mt-0.5 truncate text-sm font-bold">{raffle.name}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] text-brand-cream/60">
+              <FiCalendar className="size-3" aria-hidden />
+              Sorteo: {formatDate(raffle.drawDate)}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-brand-cream/10 px-2.5 py-1 text-[9px] font-bold text-brand-cream">
+            {raffleStatusLabels[raffle.status]}
+          </span>
+        </section>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3">
         <SummaryTile

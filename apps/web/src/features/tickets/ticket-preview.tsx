@@ -7,6 +7,7 @@ import type { Currency, PaymentMethod } from './tickets.types';
 const issueDate = new Intl.DateTimeFormat('es-VE', { dateStyle: 'medium' }).format(new Date());
 
 interface TicketPreviewProps {
+  raffleName?: string;
   ticketNumbers: string[];
   buyerName: string;
   buyerId: string;
@@ -21,6 +22,7 @@ interface TicketPreviewProps {
 }
 
 export function TicketPreview({
+  raffleName,
   ticketNumbers,
   buyerName,
   buyerId,
@@ -42,7 +44,7 @@ export function TicketPreview({
         <div>
           <p className="brand-heading text-2xl text-brand-wine">MED COM</p>
           <p className="mt-1 text-[10px] font-semibold tracking-[0.22em] text-muted-foreground uppercase">
-            Rifa solidaria
+            {raffleName || 'Rifa solidaria'}
           </p>
         </div>
         <span className="rounded-full bg-brand-wine px-3 py-1 text-[10px] font-bold tracking-wide text-brand-offwhite uppercase">

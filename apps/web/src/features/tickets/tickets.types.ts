@@ -22,6 +22,7 @@ export interface Person {
 
 export interface SoldTicket {
   id: string;
+  raffleId?: string;
   ticketNumbers: string[];
   buyer: Person;
   seller: Person;
@@ -48,6 +49,7 @@ export interface RegistrationRequest {
 }
 
 export interface NewTicketInput {
+  raffleId?: string;
   ticketNumbers: string[];
   buyer: Person;
   seller: Person;

@@ -1,8 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { FiCheckCircle, FiGrid, FiPrinter, FiSave, FiUser } from 'react-icons/fi';
+import {
+  FiAlertCircle,
+  FiCalendar,
+  FiCheckCircle,
+  FiGrid,
+  FiPrinter,
+  FiRefreshCw,
+  FiSave,
+  FiTag,
+  FiUser,
+} from 'react-icons/fi';
 import { toast } from 'sonner';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -14,8 +25,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { demoUser, useAuthStore } from '@/features/auth/auth.store';
-import { formatDateTime, formatMoney } from '@/lib/format';
+import { fallbackSeller, useAuthStore } from '@/features/auth/auth.store';
+import { useCurrentRaffleStore } from '@/features/raffles/raffles.store';
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CedulaField, PhoneField } from '@/features/tickets/person-fields';
 import { TicketPreview } from '@/features/tickets/ticket-preview';
@@ -53,7 +65,12 @@ function getDefaultValues(seller: Person): TicketFormValues {
 
 export function TicketGenerationPage() {
   const user = useAuthStore((state) => state.user);
-  const seller = user?.seller ?? demoUser.seller;
+  const seller = user?.seller ?? fallbackSeller;
+  const raffle = useCurrentRaffleStore((state) => state.raffle);
+  const isRaffleLoading = useCurrentRaffleStore((state) => state.isLoading);
+  const hasRaffleLoaded = useCurrentRaffleStore((state) => state.hasLoaded);
+  const raffleError = useCurrentRaffleStore((state) => state.error);
+  const loadCurrentRaffle = useCurrentRaffleStore((state) => state.loadCurrentRaffle);
   const tickets = useTicketsStore((state) => state.tickets);
   const requests = useTicketsStore((state) => state.requests);
   const addTicket = useTicketsStore((state) => state.addTicket);
@@ -79,6 +96,10 @@ export function TicketGenerationPage() {
   const previewQuantity = Number.isFinite(values.quantity) ? (values.quantity ?? 1) : 1;
   const pendingRequests = requests.filter((request) => request.status === 'PENDING');
 
+  useEffect(() => {
+    void loadCurrentRaffle();
+  }, [loadCurrentRaffle]);
+
   const completeRequest = (request: RegistrationRequest) => {
     setSelectedRequestId(request.id);
     setValue('buyerName', request.buyer.name, { shouldValidate: true });
@@ -97,9 +118,15 @@ export function TicketGenerationPage() {
   };
 
   const onSubmit = handleSubmit((formValues) => {
+    if (!raffle) {
+      toast.error('No hay una rifa activa. No se puede registrar la venta.');
+      return;
+    }
+
     const ticketNumbers = parseTicketNumbers(formValues.ticketNumbers);
 
     addTicket({
+      raffleId: raffle.id,
       ticketNumbers,
       buyer: {
         name: formValues.buyerName.trim(),
@@ -137,6 +164,45 @@ export function TicketGenerationPage() {
           Completa los datos de la venta. El ticket se guarda como pendiente de verificación.
         </p>
       </div>
+
+      <section aria-label="Rifa en curso">
+        {raffle ? (
+          <div className="flex items-start gap-3 rounded-2xl border border-brand-wine/10 bg-brand-wine p-4 text-brand-offwhite">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-cream/10 text-brand-cream">
+              <FiTag className="size-5" aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[9px] font-bold tracking-[0.18em] text-brand-cream/60 uppercase">
+                Rifa en curso
+              </p>
+              <p className="mt-0.5 truncate text-sm font-bold">{raffle.name}</p>
+              <p className="mt-1 inline-flex items-center gap-1.5 text-[10px] text-brand-cream/60">
+                <FiCalendar className="size-3" aria-hidden />
+                Sorteo: {formatDate(raffle.drawDate)}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-brand-cream/10 px-2.5 py-1 text-[9px] font-bold text-brand-cream">
+              Única
+            </span>
+          </div>
+        ) : isRaffleLoading && !hasRaffleLoaded ? (
+          <div className="rounded-2xl border border-brand-wine/10 bg-card p-4 text-xs text-muted-foreground">
+            Cargando la rifa en curso…
+          </div>
+        ) : (
+          <Alert variant="destructive">
+            <FiAlertCircle />
+            <AlertTitle>No hay una rifa activa</AlertTitle>
+            <AlertDescription className="flex flex-col items-start gap-3">
+              <span>{raffleError ?? 'Activa la rifa para poder registrar ventas.'}</span>
+              <Button variant="outline" size="sm" onClick={() => void loadCurrentRaffle(true)}>
+                <FiRefreshCw />
+                Reintentar
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+      </section>
 
       {pendingRequests.length > 0 ? (
         <section className="no-print flex flex-col gap-3" aria-labelledby="qr-requests-title">
@@ -446,6 +512,7 @@ export function TicketGenerationPage() {
             </Button>
             <Button
               type="submit"
+              disabled={!raffle}
               className="h-11 bg-brand-red text-brand-offwhite hover:bg-brand-red/90"
             >
               <FiSave />
@@ -481,6 +548,7 @@ export function TicketGenerationPage() {
         </div>
 
         <TicketPreview
+          raffleName={raffle?.name}
           ticketNumbers={previewNumbers}
           buyerName={values.buyerName ?? ''}
           buyerId={values.buyerId ?? ''}

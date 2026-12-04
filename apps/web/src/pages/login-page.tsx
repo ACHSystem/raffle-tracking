@@ -8,13 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { useAuthStore } from '@/features/auth/auth.store';
+import { getErrorMessage } from '@/lib/errors';
 
 interface LoginLocationState {
   from?: string;
 }
 
 export function LoginPage() {
+  const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
+  const isLoggingIn = useAuthStore((state) => state.isLoggingIn);
   const login = useAuthStore((state) => state.login);
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,21 +28,21 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (user) {
+  if (token && user) {
     return <Navigate to={from} replace />;
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
 
-    if (login(username, password)) {
+    try {
+      await login(username, password);
       toast.success('Bienvenido a MED COM');
       navigate(from, { replace: true });
-      return;
+    } catch (loginError) {
+      setError(getErrorMessage(loginError));
     }
-
-    setError('Usuario o contraseña incorrectos. Usa las credenciales de demo.');
   };
 
   return (
@@ -130,14 +133,16 @@ export function LoginPage() {
               <Button
                 type="submit"
                 className="mt-5 h-11 w-full bg-brand-red text-brand-offwhite hover:bg-brand-red/90"
+                disabled={isLoggingIn}
               >
-                Entrar
+                {isLoggingIn ? 'Entrando…' : 'Entrar'}
                 <FiArrowRight />
               </Button>
             </form>
 
             <div className="mt-5 rounded-xl border border-dashed border-brand-wine/20 bg-brand-wine/5 p-3 text-center text-[11px] text-muted-foreground">
-              Demo: <span className="font-semibold text-brand-wine">admin / admin</span>
+              Credenciales del seed:{' '}
+              <span className="font-semibold text-brand-wine">admin / admin</span>
             </div>
           </div>
 

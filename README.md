@@ -6,13 +6,16 @@ Monorepo full-stack para gestionar rifas y registrar los pagos/ventas de sus tic
 
 El sistema centraliza el registro de pagos de tickets de una rifa y su operación desde el navegador, principalmente en móvil. Está compuesto por los siguientes módulos:
 
+- **Autenticación:** inicio de sesión con usuario y contraseña contra la API. La sesión se mantiene con un token JWT.
+- **Perfil:** consulta y edición de los datos del usuario autenticado (nombre, apellido, usuario, cédula y teléfono).
 - **Registro de pago:** nombre del comprador, vendedor, datos de pago y modalidad, teléfono y cédula del vendedor, cantidad de tickets y número(s) de ticket.
 - **Listado de registros:** consulta de los pagos y tickets registrados.
 - **Generación de ticket:** emisión del comprobante con una plantilla que se definirá más adelante.
 - **Verificación de pago:** validación del estado de un pago o ticket.
-- **Autenticación:** inicio de sesión con usuario y contraseña.
 
-> **Estado actual:** el frontend ya incluye el flujo mobile-first con login demo (`admin / admin`), lista de tickets vendidos, verificación de pagos, generación de ticket con vista previa, registro público por QR y la vista existente de rifas. Los tickets y solicitudes se guardan en `localStorage` como datos de demostración. El backend por ahora solo expone el CRUD de `Raffle` y el health check; todavía no hay autenticación real ni persistencia de tickets.
+> **Rifa única:** el sistema opera con una sola rifa en curso. La API conserva el CRUD de rifas, pero el frontend no permite crear ni eliminar rifas: todas las ventas se asocian a la rifa `ACTIVE` que devuelve `GET /api/raffles/current`.
+
+> **Estado actual:** el login ya se valida contra la API y el perfil se edita en PostgreSQL. Los tickets y solicitudes del flujo de venta todavía viven en `localStorage` como datos de demostración; la rifa actual se consulta desde la API.
 
 ## Stack
 
@@ -42,16 +45,16 @@ raffle-tracking/
 
 | Ruta            | Acceso    | Descripción                                                  |
 | --------------- | --------- | ------------------------------------------------------------ |
-| `/login`        | Pública   | Inicio de sesión demo (`admin` / `admin`).                   |
+| `/login`        | Pública   | Inicio de sesión contra la API con usuario y contraseña.     |
 | `/registro`     | Pública   | Formulario del comprador al escanear el QR.                  |
-| `/`             | Protegida | Lista de tickets vendidos y resumen de pagos.                |
+| `/`             | Protegida | Lista de tickets vendidos, rifa en curso y resumen de pagos. |
 | `/verificacion` | Protegida | Búsqueda y cambio de estado de pagos.                        |
 | `/tickets`      | Protegida | Solicitudes del QR y generación de tickets con vista previa. |
-| `/rifas`        | Protegida | CRUD de rifas conectado a la API.                            |
+| `/perfil`       | Protegida | Datos del usuario autenticado y edición del perfil.          |
 
 El botón central de la barra inferior abre el QR que lleva a `/registro`. El formulario público pide nombre, cédula y teléfono; el vendedor, monto, modalidad y cantidad vienen precargados desde el QR.
 
-> **Demo local:** los tickets, solicitudes y la sesión viven en `localStorage` (`medcom-auth` y `medcom-tickets`). El flujo del QR sirve para demostrar la experiencia, pero un registro hecho en otro dispositivo no llegará al administrador hasta conectar la API.
+> **Sesión:** el token JWT y los datos básicos del usuario se guardan en `localStorage` con la clave `medcom-auth`. Los tickets y solicitudes siguen en `medcom-tickets`. Un registro hecho en otro dispositivo no llegará al administrador hasta persistir las ventas en la API.
 
 ## Requisitos
 
@@ -77,7 +80,7 @@ El botón central de la barra inferior abre el QR que lleva a `/registro`. El fo
    Copy-Item apps/api/.env.example apps/api/.env
    ```
 
-   Edita `apps/api/.env` y reemplaza `DATABASE_URL` con tu cadena real de Neon. La API también lee `PORT` y `CORS_ORIGIN`.
+   Edita `apps/api/.env` y reemplaza `DATABASE_URL` con tu cadena real de Neon. Define también `JWT_SECRET` con un valor propio. La API también lee `PORT` y `CORS_ORIGIN`.
 
 4. **Aplica la migración inicial**
 
@@ -93,7 +96,7 @@ El botón central de la barra inferior abre el QR que lleva a `/registro`. El fo
    pnpm db:seed
    ```
 
-   El seed es idempotente: puedes ejecutarlo varias veces sin duplicar las rifas de ejemplo.
+   El seed es idempotente: puedes ejecutarlo varias veces sin duplicar los datos. Crea los usuarios de ejemplo (`admin / admin`, `vendedor / vendedor`, `cliente / cliente`) y una única rifa activa.
 
 6. **Levanta el monorepo**
 
@@ -113,6 +116,7 @@ El botón central de la barra inferior abre el QR que lleva a `/registro`. El fo
 | -------------- | ------------------------------------------------------------------------------- |
 | `DATABASE_URL` | Cadena de conexión de Neon usada por la API.                                    |
 | `DIRECT_URL`   | Opcional. Conexión directa para migraciones cuando `DATABASE_URL` es la pooled. |
+| `JWT_SECRET`   | Secreto para firmar los tokens de sesión. Obligatorio en producción.            |
 | `PORT`         | Puerto de la API. Por defecto `3000`.                                           |
 | `CORS_ORIGIN`  | Orígenes permitidos, separados por coma.                                        |
 
@@ -134,19 +138,33 @@ El botón central de la barra inferior abre el QR que lleva a `/registro`. El fo
 | `pnpm db:generate` | Regenera Prisma Client.                     |
 | `pnpm db:migrate`  | Crea/aplica migraciones en desarrollo.      |
 | `pnpm db:deploy`   | Aplica migraciones pendientes (producción). |
-| `pnpm db:seed`     | Carga las rifas de ejemplo.                 |
+| `pnpm db:seed`     | Carga usuarios y la rifa activa de ejemplo. |
 | `pnpm db:studio`   | Abre Prisma Studio.                         |
 
 ## Endpoints actuales
 
-| Método   | Ruta               | Descripción                                  |
-| -------- | ------------------ | -------------------------------------------- |
-| `GET`    | `/api/health`      | Estado de la API y de la conexión a la base. |
-| `GET`    | `/api/raffles`     | Lista todas las rifas.                       |
-| `GET`    | `/api/raffles/:id` | Obtiene una rifa.                            |
-| `POST`   | `/api/raffles`     | Crea una rifa.                               |
-| `PATCH`  | `/api/raffles/:id` | Actualiza una rifa.                          |
-| `DELETE` | `/api/raffles/:id` | Elimina una rifa.                            |
+| Método   | Ruta                   | Descripción                                  |
+| -------- | ---------------------- | -------------------------------------------- |
+| `GET`    | `/api/health`          | Estado de la API y de la conexión a la base. |
+| `POST`   | `/api/auth/login`      | Valida credenciales y devuelve el token JWT. |
+| `GET`    | `/api/profile`         | Devuelve el perfil del usuario autenticado.  |
+| `PATCH`  | `/api/profile`         | Actualiza el perfil del usuario autenticado. |
+| `GET`    | `/api/raffles/current` | Devuelve la única rifa activa en curso.      |
+| `GET`    | `/api/raffles`         | Lista todas las rifas.                       |
+| `GET`    | `/api/raffles/:id`     | Obtiene una rifa.                            |
+| `POST`   | `/api/raffles`         | Crea una rifa.                               |
+| `PATCH`  | `/api/raffles/:id`     | Actualiza una rifa.                          |
+| `DELETE` | `/api/raffles/:id`     | Elimina una rifa.                            |
+
+`GET /api/profile` y `PATCH /api/profile` requieren `Authorization: Bearer <token>`. El token se obtiene con:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}'
+```
+
+El CRUD de rifas se conserva en la API, pero el frontend solo consume la rifa activa.
 
 Ejemplo de creación:
 

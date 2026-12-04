@@ -77,9 +77,9 @@ COPY --chown=node:node packages/shared/package.json ./packages/shared/package.js
 COPY --from=build --chown=node:node /app/packages/shared/dist ./packages/shared/dist
 COPY --from=build --chown=node:node /app/apps/api/dist ./apps/api/dist
 
-# Schema y migraciones: se incluyen para inspección o para correr migraciones
-# desde una imagen que agregue el CLI de Prisma.
-COPY --chown=node:node apps/api/prisma ./apps/api/prisma
+# Nota: no se copia apps/api/prisma porque la API no lee el schema en runtime
+# (el cliente generado ya viene dentro de dist). Las migraciones se ejecutan
+# fuera del contenedor con "pnpm db:deploy".
 
 USER node
 EXPOSE 3000

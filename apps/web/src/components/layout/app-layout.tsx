@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/features/auth/auth.store';
 import { useProfileStore } from '@/features/profile/profile.store';
 import { BottomNav } from './bottom-nav';
-import { BrandMark } from './brand-mark';
 
 export function AppLayout() {
   const token = useAuthStore((state) => state.token);
@@ -44,7 +43,13 @@ export function AppLayout() {
       <header className="sticky top-0 z-40 border-b border-brand-cream/10 bg-brand-wine text-brand-offwhite shadow-[0_10px_30px_-24px_rgba(74,21,33,0.9)]">
         <div className="mx-auto flex h-16 w-full max-w-md items-center justify-between gap-3 px-4">
           <Link to="/" aria-label="Ir al inicio">
-            <BrandMark />
+            <img
+              src="/logo_with_name.png"
+              alt="MED COM"
+              width={667}
+              height={357}
+              className="h-10 w-auto"
+            />
           </Link>
 
           <div className="flex items-center gap-2">

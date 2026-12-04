@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { FiArrowRight, FiEye, FiEyeOff, FiLock, FiUser } from 'react-icons/fi';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { BrandMark } from '@/components/layout/brand-mark';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -55,7 +54,13 @@ export function LoginPage() {
       <div className="relative flex flex-1 flex-col items-center justify-center px-5 py-10">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex flex-col items-center text-center">
-            <BrandMark />
+            <img
+              src="/logo_with_name.png"
+              alt="MED COM"
+              width={667}
+              height={357}
+              className="h-20 w-auto sm:h-24"
+            />
             <h1 className="brand-heading mt-6 text-4xl text-brand-offwhite">Bienvenido</h1>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-brand-cream/70">
               Acceso administrativo para registrar, verificar y controlar los tickets de tus rifas.

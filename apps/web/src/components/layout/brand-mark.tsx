@@ -1,4 +1,3 @@
-import { FiTag } from 'react-icons/fi';
 import { cn } from '@/lib/utils';
 
 interface BrandMarkProps {
@@ -9,8 +8,14 @@ interface BrandMarkProps {
 export function BrandMark({ className, compact = false }: BrandMarkProps) {
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
-      <span className="flex size-10 items-center justify-center rounded-xl bg-brand-cream text-brand-wine shadow-sm">
-        <FiTag className="size-5" aria-hidden />
+      <span className="flex size-10 items-center justify-center rounded-full bg-brand-cream p-0.5 shadow-sm">
+        <img
+          src="/logo.png"
+          alt=""
+          width={412}
+          height={458}
+          className="size-full rounded-full object-contain"
+        />
       </span>
       {!compact ? (
         <span className="flex flex-col leading-none">

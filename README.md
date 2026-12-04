@@ -10,7 +10,7 @@ El sistema centraliza el registro de pagos de tickets de una rifa y su operació
 - **Perfil:** consulta y edición de los datos del usuario autenticado (nombre, apellido, usuario, cédula y teléfono).
 - **Registro de pago:** nombre del comprador, vendedor, datos de pago y modalidad, teléfono y cédula del vendedor, cantidad de tickets y número(s) de ticket.
 - **Listado de registros:** consulta de los pagos y tickets registrados.
-- **Generación de ticket:** emisión del comprobante con una plantilla que se definirá más adelante.
+- **Generación de ticket:** emisión del boleto con los datos de la venta, código de barras, impresión y compartición como imagen PNG.
 - **Verificación de pago:** validación del estado de un pago o ticket.
 
 > **Rifa única:** el sistema opera con una sola rifa en curso. La API conserva el CRUD de rifas, pero el frontend no permite crear ni eliminar rifas: todas las ventas se asocian a la rifa `ACTIVE` que devuelve `GET /api/raffles/current`.
@@ -19,13 +19,13 @@ El sistema centraliza el registro de pagos de tickets de una rifa y su operació
 
 ## Stack
 
-| Capa          | Tecnologías                                                                                                                                           |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Monorepo      | [Turborepo](https://turbo.build/) + pnpm workspaces                                                                                                   |
-| Frontend      | React 19, Vite 8, TypeScript 6, Tailwind CSS 4, shadcn/ui, React Router 8, Zustand, React Hook Form, Zod, axios, react-icons, qrcode.react, jsbarcode |
-| Backend       | NestJS 12 (ESM), validación con esquemas Zod, Prisma 7                                                                                                |
-| Base de datos | PostgreSQL en [Neon](https://neon.tech/)                                                                                                              |
-| Compartido    | `packages/shared` con tipos y esquemas Zod, compilado con tsup                                                                                        |
+| Capa          | Tecnologías                                                                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo      | [Turborepo](https://turbo.build/) + pnpm workspaces                                                                                                                  |
+| Frontend      | React 19, Vite 8, TypeScript 6, Tailwind CSS 4, shadcn/ui, React Router 8, Zustand, React Hook Form, Zod, axios, react-icons, qrcode.react, jsbarcode, html-to-image |
+| Backend       | NestJS 12 (ESM), validación con esquemas Zod, Prisma 7                                                                                                               |
+| Base de datos | PostgreSQL en [Neon](https://neon.tech/)                                                                                                                             |
+| Compartido    | `packages/shared` con tipos y esquemas Zod, compilado con tsup                                                                                                       |
 
 ## Estructura
 

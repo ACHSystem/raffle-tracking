@@ -9,6 +9,7 @@ import {
   FiPrinter,
   FiRefreshCw,
   FiSave,
+  FiShare2,
   FiTag,
   FiUser,
 } from 'react-icons/fi';
@@ -27,9 +28,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { fallbackSeller, useAuthStore } from '@/features/auth/auth.store';
 import { useCurrentRaffleStore } from '@/features/raffles/raffles.store';
+import { getErrorMessage } from '@/lib/errors';
 import { formatDate, formatDateTime, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CedulaField, PhoneField } from '@/features/tickets/person-fields';
+import { shareTicketImages } from '@/features/tickets/ticket-share';
 import { TicketPreview } from '@/features/tickets/ticket-preview';
 import { paymentMethodLabels } from '@/features/tickets/ticket-status';
 import {
@@ -76,7 +79,9 @@ export function TicketGenerationPage() {
   const addTicket = useTicketsStore((state) => state.addTicket);
   const markRequestConverted = useTicketsStore((state) => state.markRequestConverted);
   const formRef = useRef<HTMLElement>(null);
+  const shareRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
 
   const {
     register,
@@ -93,7 +98,7 @@ export function TicketGenerationPage() {
   const values = useWatch({ control });
   const previewNumbers = parseTicketNumbers(values.ticketNumbers ?? '');
   const previewAmount = Number.isFinite(values.amount) ? (values.amount ?? 0) : 0;
-  const previewQuantity = Number.isFinite(values.quantity) ? (values.quantity ?? 1) : 1;
+  const previewTickets = previewNumbers.length > 0 ? previewNumbers : [''];
   const pendingRequests = requests.filter((request) => request.status === 'PENDING');
 
   useEffect(() => {
@@ -154,6 +159,47 @@ export function TicketGenerationPage() {
     setSelectedRequestId(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
+
+  const handleShare = async () => {
+    if (previewNumbers.length === 0) {
+      toast.error('Agrega al menos un número de ticket para compartir.');
+      return;
+    }
+
+    const nodes = shareRefs.current
+      .slice(0, previewTickets.length)
+      .filter((node): node is HTMLDivElement => Boolean(node?.isConnected));
+
+    if (nodes.length === 0) {
+      toast.error('No pudimos preparar la imagen del ticket.');
+      return;
+    }
+
+    setIsSharing(true);
+
+    try {
+      const result = await shareTicketImages(nodes, {
+        title:
+          previewNumbers.length > 1
+            ? `Tickets ${previewNumbers.join(', ')}`
+            : `Ticket ${previewNumbers[0]}`,
+        text: raffle ? `${raffle.name} · Sorteo: ${formatDate(raffle.drawDate)}` : undefined,
+        filePrefix: previewNumbers[0],
+      });
+
+      if (result === 'downloaded') {
+        toast.success('Imagen del ticket descargada');
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
+
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsSharing(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -523,7 +569,7 @@ export function TicketGenerationPage() {
       </section>
 
       <section aria-labelledby="ticket-preview-title">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <span className="flex size-8 items-center justify-center rounded-lg bg-brand-red text-brand-offwhite">
               <FiCheckCircle className="size-4" aria-hidden />
@@ -532,35 +578,53 @@ export function TicketGenerationPage() {
               <h2 id="ticket-preview-title" className="text-base font-bold text-brand-wine">
                 Vista previa
               </h2>
-              <p className="text-[10px] text-muted-foreground">Plantilla provisional MED COM</p>
+              <p className="text-[10px] text-muted-foreground">
+                Comparte el boleto o imprímelo para entregarlo.
+              </p>
             </div>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-11"
-            onClick={() => window.print()}
-          >
-            <FiPrinter />
-            Imprimir
-          </Button>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => void handleShare()}
+              disabled={isSharing || previewNumbers.length === 0}
+            >
+              <FiShare2 />
+              {isSharing ? 'Generando…' : 'Compartir'}
+            </Button>
+            <Button type="button" variant="outline" className="h-11" onClick={() => window.print()}>
+              <FiPrinter />
+              Imprimir
+            </Button>
+          </div>
         </div>
 
-        <TicketPreview
-          raffleName={raffle?.name}
-          ticketNumbers={previewNumbers}
-          buyerName={values.buyerName ?? ''}
-          buyerId={values.buyerId ?? ''}
-          buyerPhone={values.buyerPhone ?? ''}
-          sellerName={values.sellerName ?? ''}
-          sellerId={values.sellerId ?? ''}
-          sellerPhone={values.sellerPhone ?? ''}
-          quantity={previewQuantity}
-          amount={previewAmount}
-          currency={values.currency ?? 'USD'}
-          paymentMethod={values.paymentMethod ?? 'PAGO_MOVIL'}
-        />
+        <div className="flex flex-col gap-4">
+          {previewTickets.map((number, index) => (
+            <div
+              key={number || 'placeholder'}
+              ref={(node) => {
+                shareRefs.current[index] = node;
+              }}
+            >
+              <TicketPreview
+                raffleName={raffle?.name}
+                drawDate={raffle?.drawDate}
+                ticketNumber={number}
+                buyerName={values.buyerName ?? ''}
+                buyerPhone={values.buyerPhone ?? ''}
+                sellerName={values.sellerName ?? ''}
+                sellerId={values.sellerId ?? ''}
+                amount={previewAmount}
+                currency={values.currency ?? 'USD'}
+                paymentMethod={values.paymentMethod ?? 'PAGO_MOVIL'}
+              />
+            </div>
+          ))}
+        </div>
       </section>
 
       <div className="no-print flex items-start gap-2 rounded-2xl border border-brand-wine/10 bg-card p-3 text-[11px] leading-relaxed text-muted-foreground">

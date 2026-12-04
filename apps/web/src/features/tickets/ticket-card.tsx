@@ -1,4 +1,5 @@
-import { FiCreditCard, FiSmartphone, FiUser } from 'react-icons/fi';
+import { FiCreditCard, FiEye, FiSmartphone, FiUser } from 'react-icons/fi';
+import { Button } from '@/components/ui/button';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { paymentMethodLabels } from './ticket-status';
 import { TicketStatusBadge } from './ticket-status-badge';
@@ -6,9 +7,10 @@ import type { SoldTicket } from './tickets.types';
 
 interface TicketCardProps {
   ticket: SoldTicket;
+  onPreview: (ticket: SoldTicket) => void;
 }
 
-export function TicketCard({ ticket }: TicketCardProps) {
+export function TicketCard({ ticket, onPreview }: TicketCardProps) {
   const mainTicket = ticket.ticketNumbers[0] ?? 'Sin número';
 
   return (
@@ -55,15 +57,25 @@ export function TicketCard({ ticket }: TicketCardProps) {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-brand-wine/10 pt-3 text-[10px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-brand-wine/10 pt-3">
+        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <FiCreditCard className="size-3" aria-hidden />
           {paymentMethodLabels[ticket.paymentMethod]}
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
           <FiSmartphone className="size-3" aria-hidden />
           {formatDateTime(ticket.createdAt)}
         </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-9 w-full"
+          onClick={() => onPreview(ticket)}
+        >
+          <FiEye />
+          Ver ticket
+        </Button>
       </div>
     </article>
   );

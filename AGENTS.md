@@ -10,7 +10,7 @@ Alcance implementado:
 - Perfil del usuario autenticado: consulta y edición de nombre, apellido, usuario, cédula y teléfono (`/perfil`).
 - Registro de pago: comprador, vendedor, datos de pago y modalidad, teléfono y cédula del vendedor, cantidad y número(s) de ticket.
 - Listado de tickets vendidos y resumen por moneda.
-- Generación de ticket con vista previa provisional y código de barras.
+- Generación de ticket con boleto imprimible y compartible como imagen PNG, con código de barras.
 - Verificación de pagos pendientes.
 - Registro público por QR: el comprador solo llena nombre, cédula y teléfono.
 - Rifa única: el frontend consume `GET /api/raffles/current` y asocia cada venta a esa rifa. El CRUD de rifas queda solo en la API.
@@ -42,6 +42,7 @@ Antes de correr la API o la base: copia `apps/api/.env.example` a `apps/api/.env
 ## Arquitectura
 
 - `apps/web`: SPA React 19 + Vite + Tailwind 4 + shadcn/ui. Rutas en `src/router.tsx` (`/login`, `/registro`, `/`, `/verificacion`, `/tickets`, `/perfil`), layout mobile-first en `src/components/layout/app-layout.tsx` y navegación inferior en `bottom-nav.tsx`.
+- El boleto vive en `features/tickets/ticket-preview.tsx` (un componente por número de ticket); la exportación PNG usa `html-to-image` en `ticket-share.ts` y la impresión se define en `index.css` con `@media print`.
 - `apps/api`: NestJS ESM con prefijo global `/api`, validación Zod y Prisma 7 sobre PostgreSQL (Neon). Módulos `auth`, `profile`, `raffles` y `health`.
 - `packages/shared`: única fuente de contratos del dominio: esquemas Zod + tipos.
 

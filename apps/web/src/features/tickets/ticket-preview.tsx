@@ -1,124 +1,114 @@
-import { FiCalendar } from 'react-icons/fi';
-import { formatMoney } from '@/lib/format';
+import { FiStar } from 'react-icons/fi';
+import { formatDate, formatMoney } from '@/lib/format';
 import { Barcode } from './barcode';
 import { paymentMethodLabels } from './ticket-status';
 import type { Currency, PaymentMethod } from './tickets.types';
 
-const issueDate = new Intl.DateTimeFormat('es-VE', { dateStyle: 'medium' }).format(new Date());
+const defaultIssueDate = new Date().toISOString();
 
 interface TicketPreviewProps {
   raffleName?: string;
-  ticketNumbers: string[];
+  drawDate?: string;
+  ticketNumber: string;
   buyerName: string;
-  buyerId: string;
   buyerPhone: string;
   sellerName: string;
   sellerId: string;
-  sellerPhone: string;
-  quantity: number;
   amount: number;
   currency: Currency;
   paymentMethod: PaymentMethod;
+  issueDate?: string;
 }
 
 export function TicketPreview({
   raffleName,
-  ticketNumbers,
+  drawDate,
+  ticketNumber,
   buyerName,
-  buyerId,
   buyerPhone,
   sellerName,
   sellerId,
-  sellerPhone,
-  quantity,
   amount,
   currency,
   paymentMethod,
+  issueDate,
 }: TicketPreviewProps) {
-  const mainTicket = ticketNumbers[0] || 'MED-000000';
-  const ticketLabel = ticketNumbers.length > 0 ? ticketNumbers.join(' · ') : mainTicket;
+  const displayNumber = ticketNumber.trim() || 'MED-000000';
+  const issued = formatDate(issueDate ?? defaultIssueDate);
 
   return (
-    <article className="print-ticket ticket-surface ticket-notch ticket-grain p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="brand-heading text-2xl text-brand-wine">MED COM</p>
-          <p className="mt-1 text-[10px] font-semibold tracking-[0.22em] text-muted-foreground uppercase">
-            {raffleName || 'Rifa solidaria'}
+    <div className="ticket-frame">
+      <article className="print-ticket ticket-sheet" aria-label={`Ticket ${displayNumber}`}>
+        <div className="ticket-stub">
+          <img
+            src="/logo.png"
+            alt="MED COM"
+            width={412}
+            height={458}
+            className="ticket-stub-logo"
+          />
+
+          <div>
+            <FiStar className="ticket-star" aria-hidden />
+            <p className="ticket-stub-label">Válido para</p>
+            <p className="ticket-stub-qty">1 ticket</p>
+          </div>
+
+          <p className="brand-heading ticket-stub-luck">
+            Good
+            <br />
+            luck!
           </p>
         </div>
-        <span className="rounded-full bg-brand-wine px-3 py-1 text-[10px] font-bold tracking-wide text-brand-offwhite uppercase">
-          {quantity || 1} ticket{(quantity || 1) === 1 ? '' : 's'}
-        </span>
-      </div>
 
-      <div className="ticket-dashed my-4" />
+        <div className="ticket-body">
+          <header className="ticket-head">
+            <p className="ticket-kicker">{raffleName || 'Rifa MED COM'}</p>
+            <p className="brand-heading ticket-title">¡Gracias por tu compra!</p>
+            <p className="ticket-subtitle">¡Lo mejor está por venir!</p>
+          </header>
 
-      <div className="text-center">
-        <p className="brand-heading text-lg text-brand-wine">¡Gracias por tu compra!</p>
-        <p className="font-ticket mt-2 text-2xl font-bold tracking-wide text-brand-navy">
-          {mainTicket}
-        </p>
-        {ticketNumbers.length > 1 ? (
-          <p className="font-ticket mt-1 text-[10px] tracking-wide text-muted-foreground uppercase">
-            {ticketLabel}
-          </p>
-        ) : null}
-      </div>
+          <dl className="ticket-fields">
+            <div className="ticket-field ticket-field-wide">
+              <dt>Nombre completo</dt>
+              <dd>{buyerName || 'Nombre del comprador'}</dd>
+            </div>
 
-      <div className="ticket-dashed my-4" />
+            <div className="ticket-field">
+              <dt>Vendedor</dt>
+              <dd>{sellerName || 'Vendedor'}</dd>
+            </div>
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-        <div className="col-span-2">
-          <dt className="text-[9px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
-            Comprador
-          </dt>
-          <dd className="font-ticket mt-0.5 text-sm text-brand-navy">
-            {buyerName || 'Nombre del comprador'}
-          </dd>
-          <dd className="mt-1 text-[11px] text-muted-foreground">
-            {buyerId || 'Cédula'} · {buyerPhone || 'Teléfono'}
-          </dd>
+            <div className="ticket-field">
+              <dt>Cédula vendedor</dt>
+              <dd>{sellerId || 'V-00.000.000'}</dd>
+            </div>
+
+            <div className="ticket-field">
+              <dt>Teléfono</dt>
+              <dd>{buyerPhone || '0000 (000) 0000'}</dd>
+            </div>
+
+            <div className="ticket-field">
+              <dt>Monto</dt>
+              <dd>{formatMoney(amount || 0, currency)}</dd>
+            </div>
+          </dl>
+
+          <footer className="ticket-foot">
+            <span>{paymentMethodLabels[paymentMethod]}</span>
+            <span>Sorteo: {drawDate ? formatDate(drawDate) : 'por confirmar'}</span>
+            <span>Emitido: {issued}</span>
+          </footer>
         </div>
 
-        <div>
-          <dt className="text-[9px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
-            Vendedor
-          </dt>
-          <dd className="font-ticket mt-0.5 text-xs text-brand-navy">{sellerName || 'Vendedor'}</dd>
-          <dd className="mt-0.5 text-[10px] text-muted-foreground">
-            {sellerId || 'Cédula'} · {sellerPhone || 'Teléfono'}
-          </dd>
+        <div className="ticket-code">
+          <div className="ticket-code-rotor">
+            <Barcode value={displayNumber} displayValue={false} className="ticket-code-bars" />
+            <span className="ticket-code-number">{displayNumber}</span>
+          </div>
         </div>
-
-        <div>
-          <dt className="text-[9px] font-bold tracking-[0.18em] text-muted-foreground uppercase">
-            Modalidad
-          </dt>
-          <dd className="font-ticket mt-0.5 text-xs text-brand-navy">
-            {paymentMethodLabels[paymentMethod]}
-          </dd>
-          <dd className="mt-0.5 flex items-center gap-1 text-[10px] text-muted-foreground">
-            <FiCalendar className="size-3" aria-hidden />
-            {issueDate}
-          </dd>
-        </div>
-      </dl>
-
-      <div className="mt-4 rounded-xl bg-brand-wine px-4 py-3 text-center text-brand-offwhite">
-        <p className="text-[9px] font-bold tracking-[0.2em] text-brand-cream/70 uppercase">
-          Total pagado
-        </p>
-        <p className="font-ticket mt-1 text-2xl">{formatMoney(amount || 0, currency)}</p>
-      </div>
-
-      <div className="mt-4">
-        <Barcode value={mainTicket} />
-      </div>
-
-      <p className="mt-2 text-center text-[9px] tracking-[0.14em] text-muted-foreground uppercase">
-        Conserva este ticket · MED COM
-      </p>
-    </article>
+      </article>
+    </div>
   );
 }

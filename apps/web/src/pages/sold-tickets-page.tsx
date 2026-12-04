@@ -1,21 +1,36 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FiCalendar,
   FiClock,
   FiDollarSign,
   FiGrid,
   FiInbox,
+  FiPrinter,
   FiSearch,
+  FiShare2,
   FiTag,
 } from 'react-icons/fi';
 import { Link } from 'react-router';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { raffleStatusLabels } from '@/features/raffles/raffle-status';
 import { useCurrentRaffleStore } from '@/features/raffles/raffles.store';
 import { TicketCard } from '@/features/tickets/ticket-card';
+import { shareTicketImages } from '@/features/tickets/ticket-share';
+import { TicketPreview } from '@/features/tickets/ticket-preview';
 import { paymentStatusLabels } from '@/features/tickets/ticket-status';
 import { useTicketsStore } from '@/features/tickets/tickets.store';
-import type { PaymentStatus } from '@/features/tickets/tickets.types';
+import type { PaymentStatus, SoldTicket } from '@/features/tickets/tickets.types';
+import { getErrorMessage } from '@/lib/errors';
 import { formatDate, formatMoney } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -82,6 +97,53 @@ export function SoldTicketsPage() {
   const loadCurrentRaffle = useCurrentRaffleStore((state) => state.loadCurrentRaffle);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+  const [previewTicket, setPreviewTicket] = useState<SoldTicket | null>(null);
+  const [isSharing, setIsSharing] = useState(false);
+  const previewRefs = useRef<Array<HTMLDivElement | null>>([]);
+
+  const openPreview = (ticket: SoldTicket) => {
+    previewRefs.current = [];
+    setPreviewTicket(ticket);
+  };
+
+  const handleShare = async () => {
+    if (!previewTicket) {
+      return;
+    }
+
+    const nodes = previewRefs.current.filter((node): node is HTMLDivElement => Boolean(node));
+
+    if (nodes.length === 0) {
+      toast.error('No pudimos preparar la imagen del ticket.');
+      return;
+    }
+
+    setIsSharing(true);
+
+    try {
+      const mainNumber = previewTicket.ticketNumbers[0] ?? 'ticket';
+      const result = await shareTicketImages(nodes, {
+        title:
+          previewTicket.ticketNumbers.length > 1
+            ? `Tickets ${previewTicket.ticketNumbers.join(', ')}`
+            : `Ticket ${mainNumber}`,
+        text: `${previewTicket.buyer.name} · ${formatMoney(previewTicket.amount, previewTicket.currency)}`,
+        filePrefix: mainNumber,
+      });
+
+      if (result === 'downloaded') {
+        toast.success('Imagen del ticket descargada');
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
+
+      toast.error(getErrorMessage(error));
+    } finally {
+      setIsSharing(false);
+    }
+  };
 
   useEffect(() => {
     void loadCurrentRaffle();
@@ -252,7 +314,7 @@ export function SoldTicketsPage() {
       {filteredTickets.length > 0 ? (
         <div className="flex flex-col gap-3">
           {filteredTickets.map((ticket) => (
-            <TicketCard key={ticket.id} ticket={ticket} />
+            <TicketCard key={ticket.id} ticket={ticket} onPreview={openPreview} />
           ))}
         </div>
       ) : (
@@ -268,6 +330,70 @@ export function SoldTicketsPage() {
           </div>
         </div>
       )}
+
+      <Dialog
+        open={Boolean(previewTicket)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewTicket(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Ticket {previewTicket?.ticketNumbers[0]}</DialogTitle>
+            <DialogDescription>
+              {previewTicket
+                ? `${previewTicket.buyer.name} · ${previewTicket.ticketNumbers.join(' · ')}`
+                : ''}
+            </DialogDescription>
+          </DialogHeader>
+
+          {previewTicket ? (
+            <div className="flex flex-col gap-4">
+              {previewTicket.ticketNumbers.map((number, index) => (
+                <div
+                  key={number}
+                  ref={(node) => {
+                    previewRefs.current[index] = node;
+                  }}
+                >
+                  <TicketPreview
+                    raffleName={raffle?.name}
+                    drawDate={raffle?.drawDate}
+                    ticketNumber={number}
+                    buyerName={previewTicket.buyer.name}
+                    buyerPhone={previewTicket.buyer.phone}
+                    sellerName={previewTicket.seller.name}
+                    sellerId={previewTicket.seller.id}
+                    amount={previewTicket.amount}
+                    currency={previewTicket.currency}
+                    paymentMethod={previewTicket.paymentMethod}
+                    issueDate={previewTicket.createdAt}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11"
+              onClick={() => void handleShare()}
+              disabled={isSharing}
+            >
+              <FiShare2 />
+              {isSharing ? 'Generando…' : 'Compartir'}
+            </Button>
+            <Button type="button" className="h-11" onClick={() => window.print()}>
+              <FiPrinter />
+              Imprimir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

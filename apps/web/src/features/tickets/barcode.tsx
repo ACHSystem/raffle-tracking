@@ -5,9 +5,10 @@ import { cn } from '@/lib/utils';
 interface BarcodeProps {
   value: string;
   className?: string;
+  displayValue?: boolean;
 }
 
-export function Barcode({ value, className }: BarcodeProps) {
+export function Barcode({ value, className, displayValue = true }: BarcodeProps) {
   const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
@@ -21,18 +22,18 @@ export function Barcode({ value, className }: BarcodeProps) {
       background: 'transparent',
       width: 2,
       height: 48,
-      displayValue: true,
+      displayValue,
       font: 'Special Elite',
       fontSize: 12,
       textMargin: 4,
       margin: 0,
     });
-  }, [value]);
+  }, [value, displayValue]);
 
   return (
     <svg
       ref={svgRef}
-      className={cn('mx-auto max-w-full', className)}
+      className={cn('mx-auto', className)}
       role="img"
       aria-label={`Código de barras del ticket ${value}`}
     />

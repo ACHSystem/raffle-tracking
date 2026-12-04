@@ -205,34 +205,274 @@
     font-family: var(--font-ticket);
   }
 
+  .ticket-frame {
+    padding: 0.7rem;
+    border-radius: 1.4rem;
+    background-color: #4a1521;
+    background-image:
+      radial-gradient(rgb(255 245 235 / 5%) 1.5px, transparent 1.5px),
+      radial-gradient(circle at 18% 8%, rgb(255 245 235 / 8%), transparent 45%),
+      radial-gradient(circle at 85% 92%, rgb(0 0 0 / 25%), transparent 55%),
+      linear-gradient(140deg, #5a1a28, #3a0f1a);
+    background-size:
+      18px 18px,
+      100% 100%,
+      100% 100%,
+      100% 100%;
+    box-shadow: 0 22px 48px -30px rgb(74 21 33 / 78%);
+  }
+
+  .ticket-sheet {
+    position: relative;
+    display: grid;
+    grid-template-columns: 23.5% minmax(0, 1fr) 15%;
+    width: 100%;
+    aspect-ratio: 190 / 105;
+    overflow: hidden;
+    border-radius: 0.85em;
+    color: #1f2e4a;
+    font-size: clamp(8.4px, 2.4vw, 10.6px);
+    background-color: #f0e5d5;
+    background-image:
+      radial-gradient(rgb(31 46 74 / 8%) 0.5px, transparent 0.5px),
+      linear-gradient(140deg, #f8f0e3 0%, #eee0cb 100%);
+    background-size:
+      0.42em 0.42em,
+      100% 100%;
+    box-shadow:
+      inset 0 0 0 0.08em rgb(74 21 33 / 18%),
+      0 0.5em 1.2em -0.6em rgb(74 21 33 / 55%);
+  }
+
+  .ticket-sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0.42em;
+    border: 0.09em solid rgb(31 46 74 / 26%);
+    border-radius: 0.5em;
+    pointer-events: none;
+  }
+
+  .ticket-stub {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35em;
+    padding: 1.1em 0.45em;
+    text-align: center;
+  }
+
+  .ticket-stub-logo {
+    width: 4.8em;
+    height: auto;
+  }
+
+  .ticket-stub-label {
+    font-size: 0.62em;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #1f2e4a;
+  }
+
+  .ticket-stub-qty {
+    margin-top: 0.15em;
+    font-size: 1.02em;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .ticket-stub-luck {
+    font-size: 1.5em;
+    line-height: 0.88;
+    color: #1f2e4a;
+    transform: rotate(-4deg);
+  }
+
+  .ticket-star {
+    width: 0.8em;
+    height: 0.8em;
+    margin-bottom: 0.25em;
+    color: #8c1a2b;
+    fill: currentColor;
+  }
+
+  .ticket-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5em;
+    min-width: 0;
+    padding: 0.95em 1.05em;
+    border-right: 0.11em dashed rgb(31 46 74 / 30%);
+    border-left: 0.11em dashed rgb(31 46 74 / 30%);
+  }
+
+  .ticket-head {
+    text-align: center;
+  }
+
+  .ticket-kicker {
+    overflow: hidden;
+    font-size: 0.62em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #8c1a2b;
+  }
+
+  .ticket-title {
+    margin-top: 0.12em;
+    font-size: 2.05em;
+    line-height: 0.92;
+  }
+
+  .ticket-subtitle {
+    margin-top: 0.22em;
+    font-family: var(--font-ticket);
+    font-size: 0.98em;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #8c1a2b;
+  }
+
+  .ticket-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45em 0.85em;
+  }
+
+  .ticket-field {
+    min-width: 0;
+  }
+
+  .ticket-field-wide {
+    grid-column: span 2;
+  }
+
+  .ticket-field dt {
+    font-size: 0.62em;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #8c1a2b;
+  }
+
+  .ticket-field dd {
+    overflow: hidden;
+    margin-top: 0.12em;
+    padding-bottom: 0.08em;
+    border-bottom: 0.09em solid rgb(31 46 74 / 28%);
+    font-family: var(--font-ticket);
+    font-size: 0.95em;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ticket-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2em 0.6em;
+    font-size: 0.56em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(74 21 33 / 72%);
+  }
+
+  .ticket-code {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5em 0;
+  }
+
+  .ticket-code-rotor {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.55em;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  .ticket-code-bars {
+    width: 11em;
+    max-width: none;
+    height: auto;
+  }
+
+  .ticket-code-number {
+    font-family: var(--font-ticket);
+    font-size: 0.85em;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    color: #4a1521;
+  }
+
   .safe-bottom {
     padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
   }
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
   body {
     background: #fff !important;
   }
 
-  body * {
-    visibility: hidden;
+  /* Deja visible solo el boleto y sus contenedores. */
+  body *:not(:has(.print-ticket), .print-ticket, .print-ticket *) {
+    display: none !important;
   }
 
-  .print-ticket,
-  .print-ticket * {
-    visibility: visible;
+  body *:has(.print-ticket) {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+    translate: none !important;
+    rotate: none !important;
+    scale: none !important;
   }
 
   .print-ticket {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-    box-shadow: none;
+    width: 180mm !important;
+    height: 99.5mm !important;
+    margin: 0 auto !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-size: 5mm !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+    break-inside: avoid;
+  }
+
+  body .ticket-frame {
+    margin-bottom: 6mm !important;
+    break-inside: avoid;
   }
 
   .no-print {
